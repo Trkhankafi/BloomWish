@@ -138,7 +138,23 @@
       gameKicker:'A LITTLE JUST-BECAUSE ADVENTURE', palette:null
     }
   };
-  const DEFAULT = { v:2, to:'', from:'', message:'', flower:'sunflower', occasion:'birthday', customOccasion:'' };
+  const PALETTES = {
+    auto: { label:'Occasion default', description:'Use the occasion’s designed colours, complemented by the selected flower.', palette:null },
+    'royal-garden': { label:'Golden & Royal Red', description:'A regal mix of antique gold, royal red and warm ivory.', palette:{ forest:'#542332', deep:'#28121b', soft:'#7a3d4c', leaf:'#8b9566', accent:'#bd8d38', bright:'#edc76e', dark:'#8f233d', cream:'#fff4df', paper:'#fffaf0', ink:'#402731', muted:'#88746f', line:'rgba(143,35,61,.17)', glow:'rgba(224,176,79,.23)' } },
+    'emerald-noir': { label:'Black & Emerald', description:'Deep near-black greens with fresh emerald highlights.', palette:{ forest:'#12392d', deep:'#071710', soft:'#1d5a43', leaf:'#78a783', accent:'#83bd91', bright:'#c7e2c5', dark:'#397a58', cream:'#edf4ed', paper:'#fbfff9', ink:'#1a3428', muted:'#708276', line:'rgba(34,85,61,.18)', glow:'rgba(105,190,139,.2)' } },
+    'blush-champagne': { label:'Blush & Champagne', description:'Soft rose, champagne and warm cream.', palette:{ forest:'#543447', deep:'#271a23', soft:'#81576a', leaf:'#9ba47d', accent:'#c18a72', bright:'#f1d4b7', dark:'#9a5c6b', cream:'#fff3ef', paper:'#fffaf7', ink:'#49323b', muted:'#927e7c', line:'rgba(154,92,107,.17)', glow:'rgba(225,169,174,.23)' } },
+    'midnight-lavender': { label:'Midnight & Lavender', description:'A dramatic midnight base with soft violet light.', palette:{ forest:'#302747', deep:'#17152d', soft:'#51436e', leaf:'#9290ad', accent:'#a995d7', bright:'#e0d3ff', dark:'#7966aa', cream:'#f5f1ff', paper:'#fcfaff', ink:'#302942', muted:'#827a96', line:'rgba(121,102,170,.18)', glow:'rgba(169,149,215,.24)' } },
+    'ocean-silver': { label:'Ocean & Silver', description:'Deep ocean blue, sea-glass teal and silver.', palette:{ forest:'#18384b', deep:'#0b1d2b', soft:'#2c6070', leaf:'#7ea79d', accent:'#82b6c0', bright:'#d5e7e9', dark:'#4e8492', cream:'#eff6f7', paper:'#fcffff', ink:'#263d49', muted:'#71858c', line:'rgba(78,132,146,.18)', glow:'rgba(130,182,192,.23)' } },
+    'terracotta-olive': { label:'Terracotta & Olive', description:'Earthy clay, muted olive and sun-warmed parchment.', palette:{ forest:'#593b30', deep:'#2a211b', soft:'#80604b', leaf:'#8d9561', accent:'#b66c4c', bright:'#e6bd91', dark:'#965039', cream:'#f7efe2', paper:'#fffaf0', ink:'#46372d', muted:'#897c6b', line:'rgba(150,80,57,.17)', glow:'rgba(199,139,91,.22)' } }
+  };
+  const FONT_PRESETS = {
+    editorial: { label:'Editorial', serif:'"Playfair Display", Georgia, serif', sans:'"Manrope", system-ui, sans-serif', script:'"Cormorant Garamond", Georgia, serif' },
+    romantic: { label:'Romantic', serif:'"Cormorant Garamond", Georgia, serif', sans:'"Manrope", system-ui, sans-serif', script:'"Pacifico", cursive' },
+    modern: { label:'Modern', serif:'"Manrope", system-ui, sans-serif', sans:'"Manrope", system-ui, sans-serif', script:'"Cormorant Garamond", Georgia, serif' },
+    classic: { label:'Classic', serif:'"Cormorant Garamond", Georgia, serif', sans:'"Cormorant Garamond", Georgia, serif', script:'"Cormorant Garamond", Georgia, serif' },
+    playful: { label:'Playful', serif:'"Pacifico", cursive', sans:'"Manrope", system-ui, sans-serif', script:'"Pacifico", cursive' }
+  };
+  const DEFAULT = { v:3, to:'', from:'', message:'', flower:'sunflower', occasion:'birthday', customOccasion:'', palette:'auto', font:'editorial' };
   const flowerName = (id) => FLOWERS[id] ? FLOWERS[id].name : FLOWERS.sunflower.name;
   const occasionName = (id) => OCCASIONS[id] ? OCCASIONS[id].label : 'Special Day';
   const CUSTOM_OCCASION = {
@@ -166,8 +182,10 @@
     const to = String(raw.to || '').trim().slice(0, 60);
     const from = String(raw.from || '').trim().slice(0, 60);
     const message = String(raw.message || '').trim().slice(0, 900);
+    const palette = Object.prototype.hasOwnProperty.call(PALETTES, raw.palette) ? raw.palette : 'auto';
+    const font = Object.prototype.hasOwnProperty.call(FONT_PRESETS, raw.font) ? raw.font : 'editorial';
     if (!to || !from || !message || (occasion === 'custom' && !customOccasion)) return null;
-    return { v:2, to, from, message, flower, occasion, customOccasion };
+    return { v:3, to, from, message, flower, occasion, customOccasion, palette, font };
   }
 
   function encodeWish(wish) {
@@ -198,8 +216,9 @@
     return url.href;
   }
 
-  function applyVars(target, theme, occasionInfo = null) {
-    const palette = { ...theme, ...(occasionInfo?.palette || {}) };
+  function applyVars(target, theme, occasionInfo = null, paletteInfo = null, fontInfo = null) {
+    // Occasion provides its own base look; a visitor-selected palette deliberately wins over it.
+    const palette = { ...theme, ...(occasionInfo?.palette || {}), ...(paletteInfo?.palette || {}) };
     const vars = {
       '--forest':palette.forest, '--forest-deep':palette.deep, '--forest-soft':palette.soft,
       '--leaf':palette.leaf, '--gold':palette.accent, '--gold-bright':palette.bright,
@@ -209,7 +228,12 @@
       '--flower-petal-2':theme.petal2, '--flower-petal-3':theme.petal3,
       '--flower-center':theme.center
     };
-    Object.entries(vars).forEach(([key, value]) => target.style.setProperty(key, value));
+    if (fontInfo) {
+      vars['--serif'] = fontInfo.serif;
+      vars['--sans'] = fontInfo.sans;
+      vars['--script'] = fontInfo.script;
+    }
+    Object.entries(vars).forEach(([key, value]) => { if (value) target.style.setProperty(key, value); });
   }
 
   function flowerSvg(theme) {
@@ -277,11 +301,17 @@
   function applyPersonalization(wish) {
     const theme = FLOWERS[wish.flower] || FLOWERS.sunflower;
     const occasion = getOccasionInfo(wish);
+    const paletteInfo = PALETTES[wish.palette] || PALETTES.auto;
+    const fontInfo = FONT_PRESETS[wish.font] || FONT_PRESETS.editorial;
     const isBirthday = wish.occasion === 'birthday';
-    window.BloomWishConfig = { ...wish, theme, flowerName:theme.name, occasionInfo:occasion, occasionLabel:occasion.label };
+    window.BloomWishConfig = { ...wish, theme, paletteInfo, fontInfo, flowerName:theme.name, occasionInfo:occasion, occasionLabel:occasion.label };
     document.documentElement.dataset.flower = wish.flower;
     document.documentElement.dataset.occasion = wish.occasion || 'birthday';
-    applyVars(document.documentElement, theme, occasion);
+    document.documentElement.dataset.palette = wish.palette || 'auto';
+    document.documentElement.dataset.font = wish.font || 'editorial';
+    applyVars(document.documentElement, theme, occasion, paletteInfo, fontInfo);
+    const themeColorMeta = $('meta[name="theme-color"]');
+    if (themeColorMeta) themeColorMeta.content = (paletteInfo.palette || occasion.palette || theme).deep;
     document.body.classList.remove('builder-view');
     document.body.classList.add('wish-view');
     document.title = `${wish.to} — ${occasion.label} in Bloom | BloomWish`;
@@ -357,15 +387,23 @@
     updateFlowerArtwork(theme);
     const milestoneFlower = $('.seed-milestone-flower');
     if (milestoneFlower) milestoneFlower.textContent = theme.glyph;
+    const paletteNote = $('.builder-preview-caption');
+    if (paletteNote) paletteNote.innerHTML = '<span>✧</span> YOUR PALETTE SETS THE COLOURS; YOUR FLOWER SETS THE FLORAL ARTWORK.';
     window.dispatchEvent(new CustomEvent('bloomwish:personalized', { detail:window.BloomWishConfig }));
   }
 
   function applyBuilderMode(message = '') {
     const defaultOccasion = OCCASIONS.birthday;
-    window.BloomWishConfig = { ...DEFAULT, theme:FLOWERS.sunflower, flowerName:FLOWERS.sunflower.name, occasionInfo:defaultOccasion, occasionLabel:defaultOccasion.label };
+    const paletteInfo = PALETTES[selectedPalette] || PALETTES.auto;
+    const fontInfo = FONT_PRESETS[selectedFont] || FONT_PRESETS.editorial;
+    window.BloomWishConfig = { ...DEFAULT, palette:selectedPalette, font:selectedFont, theme:FLOWERS.sunflower, paletteInfo, fontInfo, flowerName:FLOWERS.sunflower.name, occasionInfo:defaultOccasion, occasionLabel:defaultOccasion.label };
     document.documentElement.dataset.flower = 'sunflower';
     document.documentElement.dataset.occasion = 'birthday';
-    applyVars(document.documentElement, FLOWERS.sunflower, defaultOccasion);
+    document.documentElement.dataset.palette = selectedPalette;
+    document.documentElement.dataset.font = selectedFont;
+    applyVars(document.documentElement, FLOWERS.sunflower, defaultOccasion, paletteInfo, fontInfo);
+    const themeColorMeta = $('meta[name="theme-color"]');
+    if (themeColorMeta) themeColorMeta.content = (paletteInfo.palette || defaultOccasion.palette || FLOWERS.sunflower).deep;
     document.body.classList.remove('wish-view');
     document.body.classList.add('builder-view');
     const status = $('#builderStatus');
@@ -375,15 +413,19 @@
   }
 
   let selectedFlower = 'sunflower';
+  let selectedPalette = 'auto';
+  let selectedFont = 'editorial';
   function currentFormWish() {
     return {
-      v:2,
+      v:3,
       to:$('#wishTo')?.value.trim() || '',
       from:$('#wishFrom')?.value.trim() || '',
       message:$('#wishMessage')?.value.trim() || '',
       flower:selectedFlower,
       occasion:$('#wishOccasion')?.value || 'birthday',
-      customOccasion:$('#customOccasion')?.value.trim() || ''
+      customOccasion:$('#customOccasion')?.value.trim() || '',
+      palette:selectedPalette,
+      font:selectedFont
     };
   }
 
@@ -404,12 +446,21 @@
     const wish = currentFormWish();
     const theme = FLOWERS[selectedFlower] || FLOWERS.sunflower;
     const occasion = getOccasionInfo(wish);
+    const paletteInfo = PALETTES[selectedPalette] || PALETTES.auto;
+    const fontInfo = FONT_PRESETS[selectedFont] || FONT_PRESETS.editorial;
     const card = $('#wishPreviewCard');
     if (card) {
       card.dataset.flower = selectedFlower;
       card.dataset.occasion = wish.occasion;
-      applyVars(card, theme, occasion);
+      card.dataset.palette = selectedPalette;
+      card.dataset.font = selectedFont;
+      applyVars(card, theme, occasion, paletteInfo, fontInfo);
     }
+    document.documentElement.dataset.palette = selectedPalette;
+    document.documentElement.dataset.font = selectedFont;
+    applyVars(document.documentElement, theme, occasion, paletteInfo, fontInfo);
+    const themeColorMeta = $('meta[name="theme-color"]');
+    if (themeColorMeta) themeColorMeta.content = (paletteInfo.palette || occasion.palette || theme).deep;
     setPlainText('#previewFlower', theme.glyph);
     setPlainText('#previewKicker', occasion.previewKicker);
     setPlainText('#previewTo', wish.to || 'Someone special');
@@ -417,6 +468,15 @@
     setPlainText('#previewFrom', wish.from || 'Your name');
     const customField = $('#customOccasionField');
     if (customField) customField.hidden = wish.occasion !== 'custom';
+    const musicNote = $('#previewMusicNote');
+    if (musicNote) {
+      const musicDescriptions = {
+        birthday:'A cheerful, sparkling instrumental for birthday wishes.', anniversary:'A gentle romantic melody for anniversaries.', wedding:'A graceful, celebratory instrumental for weddings.', engagement:'A bright, romantic tune for a beautiful yes.', valentines:'A soft love-themed melody for Valentine’s Day.', graduation:'An uplifting instrumental for big achievements.', friendship:'A light, playful tune for friendship.', 'mothers-day':'A warm, tender melody for Mother’s Day.', 'fathers-day':'A calm, heartfelt instrumental for Father’s Day.', 'new-baby':'A soft lullaby-inspired tune for a new arrival.', congratulations:'A bright celebratory fanfare for congratulations.', 'thank-you':'A gentle, grateful-sounding instrumental.', eid:'A festive, original melody for Eid.', 'new-year':'A fresh, upbeat instrumental for the new year.', 'just-because':'A light, cheerful melody for an unexpected surprise.', custom:'A gentle, versatile instrumental for your special day.'
+      };
+      const desc = musicDescriptions[wish.occasion] || musicDescriptions.custom;
+      const copy = $('small', musicNote);
+      if (copy) copy.textContent = desc;
+    }
     const count = $('#messageCount');
     if (count) count.textContent = String($('#wishMessage')?.value.length || 0);
     updateSuggestedQuote();
@@ -475,6 +535,8 @@
   function init() {
     const form = $('#wishForm');
     const flowerButtons = $$('.flower-choice');
+    const paletteButtons = $$('.palette-choice');
+    const fontButtons = $$('.font-choice');
     const initial = readWishFromLocation();
     if (initial) showWishPage(initial);
     else showBuilder(location.hash ? 'That wish link could not be read. Please create a new wish.' : '');
@@ -483,6 +545,30 @@
       button.addEventListener('click', () => {
         selectedFlower = button.dataset.flower in FLOWERS ? button.dataset.flower : 'sunflower';
         flowerButtons.forEach(item => {
+          const active = item === button;
+          item.classList.toggle('is-selected', active);
+          item.setAttribute('aria-pressed', String(active));
+        });
+        updateBuilderPreview();
+      });
+    });
+
+    paletteButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        selectedPalette = button.dataset.palette in PALETTES ? button.dataset.palette : 'auto';
+        paletteButtons.forEach(item => {
+          const active = item === button;
+          item.classList.toggle('is-selected', active);
+          item.setAttribute('aria-pressed', String(active));
+        });
+        updateBuilderPreview();
+      });
+    });
+
+    fontButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        selectedFont = button.dataset.font in FONT_PRESETS ? button.dataset.font : 'editorial';
+        fontButtons.forEach(item => {
           const active = item === button;
           item.classList.toggle('is-selected', active);
           item.setAttribute('aria-pressed', String(active));
@@ -521,7 +607,11 @@
       history.pushState({ bloomWishBuilder:true }, '', `${location.pathname}${location.search}`);
       form?.reset();
       selectedFlower = 'sunflower';
+      selectedPalette = 'auto';
+      selectedFont = 'editorial';
       flowerButtons.forEach(item => { const active = item.dataset.flower === 'sunflower'; item.classList.toggle('is-selected', active); item.setAttribute('aria-pressed', String(active)); });
+      paletteButtons.forEach(item => { const active = item.dataset.palette === 'auto'; item.classList.toggle('is-selected', active); item.setAttribute('aria-pressed', String(active)); });
+      fontButtons.forEach(item => { const active = item.dataset.font === 'editorial'; item.classList.toggle('is-selected', active); item.setAttribute('aria-pressed', String(active)); });
       showBuilder();
     };
     $('#makeYourOwnButton')?.addEventListener('click', event => { event.preventDefault(); makeOwn(); });
@@ -541,6 +631,8 @@
   // Expose only the small public API useful for browser QA and extensions.
   window.BloomWish = Object.freeze({
     themes: Object.freeze(Object.keys(FLOWERS)),
+    palettes: Object.freeze(Object.keys(PALETTES)),
+    fonts: Object.freeze(Object.keys(FONT_PRESETS)),
     occasions: Object.freeze(Object.keys(OCCASIONS)),
     createShareUrl: (raw) => { const wish = safeWish(raw); return wish ? shareUrl(wish) : null; },
     decode: decodeWish,
@@ -552,10 +644,14 @@
   if (initialWish && document.body) { document.body.classList.remove('builder-view'); document.body.classList.add('wish-view'); }
   const initialOccasion = initialWish?.occasion || 'birthday';
   const initialOccasionInfo = initialWish ? getOccasionInfo(initialWish) : OCCASIONS.birthday;
+  const initialPalette = PALETTES[initialWish?.palette || 'auto'] || PALETTES.auto;
+  const initialFont = FONT_PRESETS[initialWish?.font || 'editorial'] || FONT_PRESETS.editorial;
   window.BloomWishConfig = initialWish
-    ? { ...initialWish, theme:FLOWERS[initialFlower], flowerName:FLOWERS[initialFlower].name, occasionInfo:initialOccasionInfo, occasionLabel:initialOccasionInfo.label }
-    : { ...DEFAULT, theme:FLOWERS.sunflower, flowerName:FLOWERS.sunflower.name, occasionInfo:OCCASIONS.birthday, occasionLabel:OCCASIONS.birthday.label };
+    ? { ...initialWish, theme:FLOWERS[initialFlower], paletteInfo:initialPalette, fontInfo:initialFont, flowerName:FLOWERS[initialFlower].name, occasionInfo:initialOccasionInfo, occasionLabel:initialOccasionInfo.label }
+    : { ...DEFAULT, theme:FLOWERS.sunflower, paletteInfo:initialPalette, fontInfo:initialFont, flowerName:FLOWERS.sunflower.name, occasionInfo:OCCASIONS.birthday, occasionLabel:OCCASIONS.birthday.label };
   document.documentElement.dataset.occasion = initialOccasion;
-  applyVars(document.documentElement, FLOWERS[initialFlower], initialOccasionInfo);
+  document.documentElement.dataset.palette = initialWish?.palette || 'auto';
+  document.documentElement.dataset.font = initialWish?.font || 'editorial';
+  applyVars(document.documentElement, FLOWERS[initialFlower], initialOccasionInfo, initialPalette, initialFont);
   document.addEventListener('DOMContentLoaded', init, { once:true });
 })();

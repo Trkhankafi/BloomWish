@@ -97,27 +97,41 @@
   resizeFx();
   window.addEventListener('resize', resizeFx, { passive: true });
 
-  // A small Web Audio music box: no audio file or autoplay dependency.
+  // Original, occasion-specific Web Audio instrumentals. No copyrighted songs or external audio files.
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   let audioContext = null;
   let masterGain = null;
   let soundEnabled = false;
   let tuneTimer = 0;
   let tuneIndex = 0;
-  const activeOscillators = new Set();
-  const melody = [
-    [392, .35], [392, .18], [440, .55], [392, .55], [523.25, .55], [493.88, .9],
-    [392, .35], [392, .18], [440, .55], [392, .55], [587.33, .55], [523.25, .9],
-    [392, .35], [392, .18], [783.99, .55], [659.25, .55], [523.25, .55], [493.88, .55], [440, .9],
-    [698.46, .35], [698.46, .18], [659.25, .55], [523.25, .55], [587.33, .55], [523.25, 1.1]
-  ];
+  let activeOscillators = new Set();
+  let activeTrackKey = null;
+
+  const MUSIC_TRACKS = {
+    birthday: { name:'Birthday Sparkle', wave:'sine', volume:.052, gap:105, notes:[[523.25,.28],[659.25,.28],[783.99,.42],[659.25,.28],[698.46,.28],[880,.42],[783.99,.52],[659.25,.3],[587.33,.3],[659.25,.55],[523.25,.3],[587.33,.62]], bass:[130.81,146.83,164.81,146.83], harmony:[[261.63,329.63],[329.63,392],[392,493.88],[329.63,392]] },
+    anniversary: { name:'Romantic Keepsake', wave:'triangle', volume:.043, gap:185, notes:[[440,.52],[523.25,.62],[587.33,.42],[523.25,.72],[392,.48],[440,.58],[523.25,.46],[698.46,.82],[659.25,.5],[587.33,.62],[523.25,.9],[440,.72]], bass:[110,130.81,146.83,130.81], harmony:[[220,261.63],[261.63,329.63],[293.66,349.23],[261.63,329.63]] },
+    wedding: { name:'Everlasting Vows', wave:'sine', volume:.046, gap:210, notes:[[587.33,.62],[659.25,.5],[739.99,.62],[880,.85],[783.99,.55],[739.99,.5],[659.25,.68],[587.33,.55],[659.25,.65],[783.99,.9]], bass:[146.83,164.81,185,164.81], harmony:[[293.66,369.99],[329.63,392],[369.99,440],[329.63,392]] },
+    engagement: { name:'A Beautiful Yes', wave:'sine', volume:.05, gap:125, notes:[[392,.3],[493.88,.32],[587.33,.48],[659.25,.38],[587.33,.3],[493.88,.3],[440,.48],[587.33,.7],[659.25,.35],[783.99,.62]], bass:[98,123.47,146.83,123.47], harmony:[[196,246.94],[246.94,293.66],[293.66,369.99],[246.94,293.66]] },
+    valentines: { name:'Love Letter', wave:'triangle', volume:.04, gap:220, notes:[[622.25,.58],[698.46,.48],[783.99,.7],[698.46,.5],[622.25,.62],[587.33,.45],[523.25,.82],[587.33,.55],[698.46,.72],[622.25,.9]], bass:[155.56,174.61,196,174.61], harmony:[[311.13,369.99],[349.23,415.3],[392,466.16],[349.23,415.3]] },
+    graduation: { name:'New Horizons', wave:'sine', volume:.052, gap:90, notes:[[523.25,.25],[659.25,.25],[783.99,.42],[1046.5,.58],[987.77,.3],[880,.3],[783.99,.5],[880,.28],[987.77,.3],[1174.66,.68]], bass:[130.81,164.81,196,164.81], harmony:[[261.63,329.63],[329.63,392],[392,493.88],[329.63,392]] },
+    friendship: { name:'Sunny Side Together', wave:'triangle', volume:.045, gap:135, notes:[[587.33,.25],[659.25,.25],[783.99,.4],[659.25,.28],[587.33,.28],[523.25,.42],[587.33,.28],[659.25,.48],[783.99,.42],[698.46,.6]], bass:[146.83,164.81,196,164.81], harmony:[[293.66,369.99],[329.63,392],[392,493.88],[329.63,392]] },
+    'mothers-day': { name:'A Mother’s Embrace', wave:'sine', volume:.04, gap:210, notes:[[523.25,.58],[587.33,.52],[659.25,.72],[587.33,.52],[523.25,.82],[440,.55],[493.88,.55],[523.25,.95]], bass:[130.81,146.83,164.81,146.83], harmony:[[261.63,329.63],[293.66,349.23],[329.63,392],[293.66,349.23]] },
+    'fathers-day': { name:'Steady Heart', wave:'triangle', volume:.043, gap:190, notes:[[392,.48],[440,.42],[493.88,.62],[440,.48],[392,.68],[329.63,.48],[392,.5],[440,.82]], bass:[98,110,123.47,110], harmony:[[196,246.94],[220,261.63],[246.94,293.66],[220,261.63]] },
+    'new-baby': { name:'Little Lullaby', wave:'sine', volume:.034, gap:260, notes:[[523.25,.72],[659.25,.68],[587.33,.82],[523.25,.95],[440,.72],[493.88,.72],[523.25,1.05],[392,.9]], bass:[130.81,164.81,146.83,130.81], harmony:[[261.63,329.63],[329.63,392],[293.66,349.23],[261.63,329.63]] },
+    congratulations: { name:'A Little Fanfare', wave:'sawtooth', volume:.024, gap:95, notes:[[523.25,.22],[659.25,.22],[783.99,.35],[1046.5,.52],[783.99,.22],[880,.22],[1046.5,.55],[1174.66,.68]], bass:[130.81,164.81,196,261.63], harmony:[[261.63,329.63],[329.63,392],[392,493.88],[523.25,659.25]] },
+    'thank-you': { name:'Grateful Moments', wave:'triangle', volume:.038, gap:230, notes:[[440,.6],[523.25,.62],[493.88,.52],[440,.72],[392,.55],[440,.55],[523.25,.9],[493.88,.7]], bass:[110,130.81,123.47,110], harmony:[[220,261.63],[261.63,329.63],[246.94,293.66],[220,261.63]] },
+    eid: { name:'Moonlit Celebration', wave:'sine', volume:.045, gap:145, notes:[[293.66,.35],[311.13,.28],[369.99,.48],[392,.32],[440,.5],[392,.28],[369.99,.45],[311.13,.3],[293.66,.65],[440,.45],[493.88,.68]], bass:[146.83,155.56,185,196], harmony:[[146.83,220],[155.56,233.08],[185,277.18],[196,293.66]] },
+    'new-year': { name:'Fresh Beginnings', wave:'sine', volume:.05, gap:90, notes:[[659.25,.25],[783.99,.25],[880,.42],[1046.5,.5],[880,.28],[987.77,.28],[1174.66,.55],[1046.5,.35],[880,.35],[783.99,.68]], bass:[164.81,196,220,196], harmony:[[329.63,392],[392,493.88],[440,523.25],[392,493.88]] },
+    'just-because': { name:'A Little Sunshine', wave:'triangle', volume:.043, gap:150, notes:[[523.25,.32],[587.33,.32],[659.25,.5],[587.33,.32],[523.25,.42],[659.25,.35],[783.99,.58],[698.46,.42],[659.25,.65]], bass:[130.81,146.83,164.81,146.83], harmony:[[261.63,329.63],[293.66,349.23],[329.63,392],[293.66,349.23]] },
+    custom: { name:'Your Special Day', wave:'sine', volume:.04, gap:205, notes:[[440,.48],[523.25,.52],[587.33,.65],[523.25,.55],[493.88,.48],[440,.68],[523.25,.82],[587.33,.72]], bass:[110,130.81,146.83,130.81], harmony:[[220,261.63],[261.63,329.63],[293.66,349.23],[261.63,329.63]] }
+  };
 
   function ensureAudio() {
     if (!AudioContextClass) return false;
     if (!audioContext) {
       audioContext = new AudioContextClass();
       masterGain = audioContext.createGain();
-      masterGain.gain.value = 0.28;
+      masterGain.gain.value = 0.24;
       masterGain.connect(audioContext.destination);
     }
     if (audioContext.state === 'suspended') audioContext.resume();
@@ -132,23 +146,41 @@
     oscillator.type = wave;
     oscillator.frequency.setValueAtTime(frequency, start);
     envelope.gain.setValueAtTime(0.0001, start);
-    envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), start + 0.018);
+    envelope.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), start + 0.025);
     envelope.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     oscillator.connect(envelope);
     envelope.connect(masterGain);
     oscillator.start(start);
-    oscillator.stop(start + duration + 0.03);
+    oscillator.stop(start + duration + 0.04);
     activeOscillators.add(oscillator);
-    oscillator.addEventListener('ended', () => activeOscillators.delete(oscillator), { once: true });
+    oscillator.addEventListener('ended', () => activeOscillators.delete(oscillator), { once:true });
+  }
+
+  function currentTrackKey() {
+    const occasion = window.BloomWishConfig?.occasion || 'birthday';
+    return Object.prototype.hasOwnProperty.call(MUSIC_TRACKS, occasion) ? occasion : 'custom';
   }
 
   function playTuneStep() {
     if (!soundEnabled || !ensureAudio()) return;
-    const [frequency, duration] = melody[tuneIndex];
-    playTone(frequency, duration * 0.95, 0.055, 'sine');
-    if (tuneIndex % 6 === 0) playTone(frequency / 2, duration * 1.1, 0.018, 'triangle');
-    tuneIndex = (tuneIndex + 1) % melody.length;
-    tuneTimer = window.setTimeout(playTuneStep, duration * 1000 + 115);
+    const key = currentTrackKey();
+    const track = MUSIC_TRACKS[key] || MUSIC_TRACKS.custom;
+    activeTrackKey = key;
+    const [frequency, duration] = track.notes[tuneIndex % track.notes.length];
+    playTone(frequency, duration * .94, track.volume, track.wave);
+
+    // Soft chord pads and low notes give each original loop a fuller, less toy-like sound.
+    if (track.harmony?.length && tuneIndex % 2 === 0) {
+      const chord = track.harmony[(Math.floor(tuneIndex / 2)) % track.harmony.length];
+      chord.forEach((note, index) => playTone(note, duration * 1.42, track.volume * (index ? .18 : .25), 'sine'));
+    }
+    if (track.bass?.length && tuneIndex % 4 === 0) {
+      const bass = track.bass[Math.floor(tuneIndex / 4) % track.bass.length];
+      playTone(bass, duration * 1.45, .014, 'triangle');
+    }
+
+    tuneIndex = (tuneIndex + 1) % track.notes.length;
+    tuneTimer = window.setTimeout(playTuneStep, duration * 1000 + track.gap);
   }
 
   function stopTune() {
@@ -160,23 +192,37 @@
     activeOscillators.clear();
   }
 
+  function updateSoundButton() {
+    const button = $('soundToggle');
+    if (!button) return;
+    const occasion = window.BloomWishConfig?.occasionInfo?.label || window.BloomWishConfig?.occasionLabel || 'celebration';
+    button.setAttribute('aria-pressed', String(soundEnabled));
+    button.setAttribute('aria-label', soundEnabled ? `Turn ${occasion} music off` : `Play ${occasion} music`);
+    $('soundLabel').textContent = soundEnabled ? 'Music on' : 'Sound off';
+    button.classList.toggle('is-on', soundEnabled);
+  }
+
+  function startOccasionMusic() {
+    if (!soundEnabled || !ensureAudio()) return;
+    stopTune();
+    tuneIndex = 0;
+    activeTrackKey = currentTrackKey();
+    playTuneStep();
+  }
+
   function setSoundEnabled(enabled) {
     soundEnabled = Boolean(enabled);
-    const button = $('soundToggle');
-    button.setAttribute('aria-pressed', String(soundEnabled));
-    button.setAttribute('aria-label', soundEnabled ? 'Turn sound off' : 'Turn sound on');
-    $('soundLabel').textContent = soundEnabled ? 'Sound on' : 'Sound off';
-    button.classList.toggle('is-on', soundEnabled);
-    if (soundEnabled) {
-      if (ensureAudio()) {
-        stopTune();
-        tuneIndex = 0;
-        playTuneStep();
-      }
-    } else {
-      stopTune();
-    }
+    updateSoundButton();
+    if (soundEnabled) startOccasionMusic();
+    else stopTune();
   }
+
+  // If a different wish is loaded while sound is on, change to its own soundtrack immediately.
+  window.addEventListener('bloomwish:personalized', () => {
+    updateSoundButton();
+    const nextTrack = currentTrackKey();
+    if (soundEnabled && nextTrack !== activeTrackKey) startOccasionMusic();
+  });
 
   window.BirthdayAudio = {
     playSfx(kind = 'collect') {
@@ -198,6 +244,7 @@
   };
 
   $('soundToggle').addEventListener('click', () => setSoundEnabled(!soundEnabled));
+  updateSoundButton();
   document.addEventListener('visibilitychange', () => {
     if (!audioContext) return;
     if (document.hidden) {

@@ -20,3 +20,8 @@ Vanilla HTML, CSS and JavaScript. The payload is encoded into a URL hash, so eac
 
 ## Scope
 The original Farhana repository is not overwritten. BloomWish is packaged as a separate repository so the personal site remains intact.
+
+
+## User-selected visual styling and occasion music
+
+The selected flower controls floral artwork. The selected occasion provides the default page mood and its own original music. Visitors may override the occasion colours with one of seven curated palettes and select one of five font pairings. These settings are serialized into the share URL so the recipient sees the creator's chosen styling. Background music is generated locally through the Web Audio API, remains opt-in, and changes when the selected occasion changes.

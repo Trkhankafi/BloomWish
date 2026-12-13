@@ -1,0 +1,54 @@
+BLOOMWISH — MUSIC, COLOUR PALETTE & FONT UPDATE
+
+Replace these files in your existing GitHub repository:
+- index.html
+- styles.css
+- js/wish-maker.js
+- js/main.js
+
+No other project files need to be replaced. In particular, js/game.js is unchanged.
+
+NEW MUSIC
+- Birthday: cheerful birthday instrumental
+- Anniversary: gentle romantic instrumental
+- Wedding: graceful celebration instrumental
+- Engagement: bright romantic instrumental
+- Valentine's Day: soft love-letter melody
+- Graduation: uplifting achievement theme
+- Friendship: playful upbeat melody
+- Mother's Day: warm tender melody
+- Father's Day: calm heartfelt melody
+- New Baby: lullaby-inspired instrumental
+- Congratulations: short celebratory fanfare
+- Thank You: gentle grateful melody
+- Eid: festive original melody
+- New Year: bright fresh-start melody
+- Just Because: light cheerful melody
+- Custom special day: gentle versatile melody
+
+All tracks are original note sequences synthesized in the browser with the Web Audio API. They are not commercial recordings or copyrighted songs. Music starts only after the visitor presses the sound button.
+
+COLOUR PALETTES
+- Occasion default
+- Golden & Royal Red
+- Black & Emerald
+- Blush & Champagne
+- Midnight & Lavender
+- Ocean & Silver
+- Terracotta & Olive
+
+FONT PAIRINGS
+- Editorial
+- Romantic
+- Modern
+- Classic
+- Playful
+
+The selected palette and font are saved in each generated share link. Existing v1/v2 links still work and use Occasion default + Editorial defaults.
+
+DEPLOY
+1. Extract the patch ZIP.
+2. Copy its files into your existing bloomwish repository, preserving the js/ folder.
+3. Replace files when prompted.
+4. Commit and push to GitHub.
+5. Test one birthday wish and one anniversary wish. Turn sound on for each and confirm the tracks differ.

@@ -1,28 +1,29 @@
-# BloomWish test report — occasion templates update
+# BloomWish — Music, Palette & Typography Update Test Report
 
-## Automated checks completed
+## Automated checks passed
 
-- `node --check js/wish-maker.js` — passed.
-- `node --check js/main.js` — passed.
-- `node --check js/game.js` — passed.
-- `node tests/test-wish-links.js` — passed. Covers Unicode names, emoji, multiline messages, required-field validation, unknown-flower fallback, all 15 predefined occasion IDs, custom occasion names, and v1 birthday-link compatibility.
-- HTML ID audit — 91 IDs; no duplicates.
-- Local script and stylesheet reference audit — passed; no missing local references.
-- CSS parser audit — 0 top-level parse errors.
-- ZIP integrity check — passed.
+- JavaScript syntax checks passed for `js/wish-maker.js`, `js/main.js`, and the unchanged `js/game.js`.
+- Wish-link tests passed for Unicode, multiline messages, v1/v2 backward compatibility, all 15 predefined occasions, custom occasions, 8 flowers, 7 colour palettes, and 5 font pairings.
+- Audio-track tests passed: all 16 occasion keys have their own distinct original note sequence, plus accompaniment (harmony and bass).
+- Personalization UI tests passed: palette/font controls, live-preview hooks, and share-link fields are present.
+- HTML validation passed: 96 unique IDs and all local script/stylesheet references resolve.
+- CSS parser reported zero top-level parse errors.
+- ZIP integrity checks passed for both delivery packages.
 
-## Browser testing limitation
+## Music behaviour
 
-A full interactive browser session and rendered screenshot could not be completed in this container: the installed headless Chromium process did not finish starting. Therefore, this report does not claim that the new occasion flows have been visually verified on a real browser or Android/iPhone device.
+- Music is opt-in and starts only after the visitor presses the sound control, respecting browser autoplay restrictions.
+- Anniversary, wedding, engagement, Valentine's Day, graduation, friendship, Mother's Day, Father's Day, new baby, congratulations, thank-you, Eid, New Year, just-because, custom occasions, and birthdays each map to an original generated instrumental.
+- If a different wish is loaded while music is enabled, the soundtrack switches to the new occasion.
+- The sound button's accessible label reflects the selected occasion.
 
-## Manual checks after deployment
+## Personalization behaviour
 
-1. Select Birthday and confirm the cake, twelve candles and birthday copy remain visible.
-2. Select Anniversary and confirm the rose-toned palette, romantic wording, quote suggestions and non-birthday quote card appear; the birthday cake/candles should be hidden.
-3. Use **Another idea** to cycle through anniversary quotes, then **Use this quote** to place one into the message field.
-4. Test Wedding, Engagement, Valentine's Day, Graduation, Friendship Day, Mother's Day, Father's Day, New Baby, Congratulations, Thank You, Eid, New Year and Just Because.
-5. Select Other special day, enter a custom occasion name, and confirm it appears in the preview and generated page.
-6. Generate a link and open it in a private/incognito browser; confirm occasion, flower, recipient, sender and message persist.
-7. Open an older v1 birthday link and confirm it still renders as a birthday page.
-8. Confirm the flower artwork still follows the selected flower while the occasion controls the overall palette and copy.
-9. Test the page, card, sound and game on Android and desktop.
+- The selected colour palette is independent of the selected flower.
+- Palette and font choices are serialized into the share URL and restored when the link is opened.
+- Older v1/v2 wish links remain readable and default to Occasion default palette + Editorial typography.
+- The selected font pairing is applied to the generated page and live preview.
+
+## Not yet verified
+
+Full interactive browser QA and physical Android/iPhone playback testing remain outstanding. The headless browser process did not complete in this build environment, so this report does not claim device-level audio or visual testing.

@@ -1,0 +1,19 @@
+BLOOMWISH — MUSIC, COLOUR PALETTE & FONT UPDATE
+
+Replace these files in your existing GitHub repository:
+- index.html
+- styles.css
+- js/wish-maker.js
+- js/main.js
+
+No other project files need to be replaced.
+
+What changed:
+1. Each occasion now selects its own original generated instrumental. Anniversary no longer plays the birthday melody.
+2. Added 7 independent colour palettes: Flower-led, Golden & Royal Red, Black & Emerald, Blush & Champagne, Midnight & Lavender, Ocean & Silver, Terracotta & Olive.
+3. Added 5 font pairings: Editorial, Romantic, Modern, Classic, Playful.
+4. Palette and font are saved in the generated share link.
+5. Old v1/v2 links remain compatible and use safe defaults.
+6. Music starts only after a visitor presses the sound button.
+
+After replacing the files, commit and push. Test an Anniversary link and a Birthday link separately, turn sound on for each, and confirm their melodies differ.
