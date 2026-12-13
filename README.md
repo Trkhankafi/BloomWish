@@ -1,0 +1,83 @@
+# BloomWish — Make Someone's Day Bloom 🌸
+
+BloomWish is a free, open-source birthday-wish website builder. Anyone can enter a recipient, sender, personal message and favourite flower, then create a personalized birthday experience and share it with a link.
+
+## What it does
+
+- Four simple inputs: **To**, **From**, **Your message**, and **Favourite flower**.
+- Eight flower-driven visual themes: Sunflower, Rose, Tulip, Lily, Lavender, Daisy, Cherry Blossom and Hydrangea.
+- Live preview while the wish is being created.
+- Personalized birthday page with an animated card, twelve interactive candles, sound toggle and the original-style side-scrolling flower runner.
+- Shareable links generated entirely in the browser.
+- Infinite seed milestones in the game: first at 20, then 100, 150, 200, 250 and every 50 seeds after that. Milestones celebrate without ending the run.
+- Best score stored locally per recipient in the visitor's browser.
+- Mobile-friendly and desktop-friendly. No account, database, backend, API key, payment or build process.
+
+## How sharing works
+
+BloomWish serializes the four fields into a compact Base64URL payload in the URL hash (`#wish=...`). GitHub Pages serves the same static files for every visitor. The browser reads the hash and renders the personalized page.
+
+**Privacy note:** BloomWish does not upload or store wish details on a server. However, the share URL contains the names and message. Anyone who receives the link can read them, and the link may be visible in browser history or messaging apps. Do not put sensitive or private information in a wish.
+
+## Run the link-encoding unit test
+
+With Node.js installed:
+
+```bash
+node tests/test-wish-links.js
+```
+
+## Run locally
+
+Use any static server, for example:
+
+```bash
+python -m http.server 8000
+```
+
+Open `http://localhost:8000`.
+
+## Publish free with GitHub Pages
+
+1. Create a new **public** GitHub repository, for example `bloomwish`.
+2. Upload the contents of this folder to the repository root (not the ZIP itself and not an extra nested folder).
+3. In GitHub, open **Settings → Pages**.
+4. Under Build and deployment, choose **Deploy from a branch**.
+5. Choose branch `main` and folder `/ (root)`, then save.
+6. Wait for the Pages deployment and open the URL GitHub provides.
+7. Create a test wish and open the generated link in a private/incognito browser window to verify sharing.
+
+No paid hosting or domain is required. GitHub Pages provides free static hosting for public repositories subject to GitHub's current plan and usage rules.
+
+## Project structure
+
+```text
+BloomWish/
+├── index.html
+├── styles.css
+├── js/
+│   ├── wish-maker.js   # builder, share links, themes and personalization
+│   ├── main.js         # card, candles, ambient effects and audio
+│   └── game.js         # classic side-scrolling runner and infinite milestones
+├── README.md
+├── LICENSE
+├── PRIVACY.md
+├── DEPLOYMENT_GUIDE.txt
+├── CONTRIBUTING.md
+├── tests/
+│   └── test-wish-links.js
+├── DESIGN_NOTES.md
+├── CHANGELOG.md
+└── TEST_REPORT.md
+```
+
+## Customize
+
+- Add or edit flowers in `FLOWERS` inside `js/wish-maker.js`.
+- Theme colors are applied as CSS custom properties.
+- Flower artwork is generated as SVG in the browser; no external flower image downloads are required.
+- The mini-game's flower-head palette is in `FLOWER_PALETTES` inside `js/game.js`.
+
+## License
+
+MIT. See `LICENSE`.
