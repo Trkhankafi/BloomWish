@@ -1,21 +1,24 @@
 # BloomWish — Make Someone's Day Bloom 🌸
 
-BloomWish is a free, open-source birthday-wish website builder. Anyone can enter a recipient, sender, personal message and favourite flower, then create a personalized birthday experience and share it with a link.
+BloomWish is a free, open-source special-day website builder. Anyone can choose an occasion (birthday, anniversary, wedding, graduation and more), enter a recipient, sender and personal message, select a favourite flower, then create a personalized celebration page and share it with a link.
 
 ## What it does
 
-- Four simple inputs: **To**, **From**, **Your message**, and **Favourite flower**.
+- Personalization fields: **To**, **From**, **Occasion**, **Your message**, and **Favourite flower**.
+- Occasion templates for birthdays, anniversaries, weddings, engagements, Valentine's Day, graduations, Friendship Day, Mother's Day, Father's Day, new babies, congratulations, thank-you notes, Eid, New Year, just-because wishes and custom special days.
+- Occasion-specific headlines, card labels, page copy, palettes and original suggested messages. Anniversary pages use a romantic rose-toned palette and sweet relationship-focused quotes.
 - Eight flower-driven visual themes: Sunflower, Rose, Tulip, Lily, Lavender, Daisy, Cherry Blossom and Hydrangea.
 - Live preview while the wish is being created.
-- Personalized birthday page with an animated card, twelve interactive candles, sound toggle and the original-style side-scrolling flower runner.
-- Shareable links generated entirely in the browser.
+- Personalized celebration page with an animated card, occasion-specific quote moment (or birthday cake and twelve interactive candles), sound toggle and the original-style side-scrolling flower runner.
+- Live occasion and flower preview; rotating occasion-specific quote suggestions with one-click insertion.
+- Shareable links generated entirely in the browser. New v2 links include occasion metadata; existing v1 birthday links remain compatible.
 - Infinite seed milestones in the game: first at 20, then 100, 150, 200, 250 and every 50 seeds after that. Milestones celebrate without ending the run.
 - Best score stored locally per recipient in the visitor's browser.
 - Mobile-friendly and desktop-friendly. No account, database, backend, API key, payment or build process.
 
 ## How sharing works
 
-BloomWish serializes the four fields into a compact Base64URL payload in the URL hash (`#wish=...`). GitHub Pages serves the same static files for every visitor. The browser reads the hash and renders the personalized page.
+BloomWish serializes the occasion and personalization fields into a compact Base64URL payload in the URL hash (`#wish=...`). GitHub Pages serves the same static files for every visitor. The browser reads the hash and renders the personalized page.
 
 **Privacy note:** BloomWish does not upload or store wish details on a server. However, the share URL contains the names and message. Anyone who receives the link can read them, and the link may be visible in browser history or messaging apps. Do not put sensitive or private information in a wish.
 
@@ -74,8 +77,10 @@ BloomWish/
 ## Customize
 
 - Add or edit flowers in `FLOWERS` inside `js/wish-maker.js`.
+- Add or edit occasion templates and suggested copy in `OCCASIONS` inside `js/wish-maker.js`.
 - Theme colors are applied as CSS custom properties.
 - Flower artwork is generated as SVG in the browser; no external flower image downloads are required.
+- Occasion palettes are merged with flower palettes, so the selected flower controls the floral artwork while the selected occasion controls the overall celebration mood.
 - The mini-game's flower-head palette is in `FLOWER_PALETTES` inside `js/game.js`.
 
 ## License

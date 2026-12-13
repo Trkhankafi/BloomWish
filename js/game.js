@@ -91,12 +91,13 @@
   function prepareGameCopy() {
     const recipient = window.BloomWishConfig?.to || 'you';
     const flowerName = window.BloomWishConfig?.flowerName || 'flower';
+    const occasionLabel = window.BloomWishConfig?.occasionLabel || 'Special Day';
     const brandSmall = document.querySelector('.game-brand small');
-    if (brandSmall) brandSmall.textContent = `A ${flowerName.toUpperCase()}-INSPIRED LITTLE ADVENTURE`;
+    if (brandSmall) brandSmall.textContent = `A ${flowerName.toUpperCase()}-INSPIRED ${occasionLabel.toUpperCase()} ADVENTURE`;
     const title = $('gameTitle');
     if (title) title.innerHTML = 'Run with the <em>sunshine.</em>';
     const introText = intro && intro.querySelector('p');
-    if (introText) introText.textContent = `Guide a cheerful little flower through a living field made for ${recipient}. Leap over rocks and rolling logs, slide beneath low branches, and collect seeds to celebrate at 20, 100, 150, 200 and every milestone beyond.`;
+    if (introText) introText.textContent = `Guide a cheerful little flower through a living field made for ${recipient}. Leap over rocks and rolling logs, slide beneath low branches, collect seeds and celebrate every ${occasionLabel.toLowerCase()} milestone along the way.`;
     const controls = intro && intro.querySelector('.intro-controls');
     if (controls) controls.innerHTML = '<span>TAP / SPACE<small>JUMP</small></span><span>↓ / SWIPE DOWN<small>SLIDE</small></span><span>✦<small>COLLECT SEEDS</small></span>';
     const label = canvas.getAttribute('aria-label');
@@ -104,7 +105,7 @@
     const footer = document.querySelector('.game-footer span:first-child');
     if (footer) footer.textContent = 'TAP / SPACE TO JUMP · DOWN TO SLIDE · COLLECT SEEDS · KEEP THE FLOWERS BLOOMING';
     const adventureCopy = document.querySelector('.adventure-copy > p');
-    if (adventureCopy) adventureCopy.textContent = `Run through a bright, living flower field as a cheerful little ${flowerName}. Jump over rocks and rolling logs, slide beneath low branches, collect glowing seeds and celebrate every new milestone with ${recipient}.`;
+    if (adventureCopy) adventureCopy.textContent = `Explore a bright, living flower field as a cheerful little ${flowerName}. Jump over rocks and rolling logs, slide beneath low branches, collect glowing seeds and celebrate every new milestone with ${recipient}.`;
     const featureItems = document.querySelectorAll('.feature-list li');
     const featureText = [
       'An expressive flower character, coloured for the chosen favourite bloom',
@@ -1177,6 +1178,7 @@
   window.SunflowerQuest = window.SunflowerRun;
   window.addEventListener('bloomwish:personalized', () => {
     try { state.best = Number(localStorage.getItem(bestStorageKey()) || 0); } catch (_) { state.best = 0; }
+    prepareGameCopy();
     updateHud();
   });
   prepareGameCopy();

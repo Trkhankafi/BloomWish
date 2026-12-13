@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#173c2a">
   <meta name="color-scheme" content="light">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="description" content="Create a free, personalized birthday wish website. Choose a favourite flower, write a message and share a beautiful birthday experience.">
-  <title>BloomWish — Make Someone’s Day Bloom</title>
+  <meta name="description" content="Create a free, personalized celebration website for birthdays, anniversaries and other special days. Choose an occasion and favourite flower, write a message and share a beautiful experience.">
+  <title>BloomWish — Special Days in Bloom</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:wght@500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
@@ -27,19 +27,44 @@
       <div class="builder-intro">
         <div class="builder-eyebrow"><span></span> A LITTLE WEBSITE, MADE WITH LOVE</div>
         <h1 id="builderTitle">Make someone's day<br><em>beautifully bloom.</em></h1>
-        <p>Create a personal birthday experience in minutes. Add your message, choose their favourite flower, and share a link they'll remember.</p>
+        <p>Create a personal experience for birthdays, anniversaries and all the moments worth celebrating. Choose an occasion, add your message, pick a favourite flower and share a link they'll remember.</p>
       </div>
 
       <div class="builder-layout">
         <form class="builder-form-card" id="wishForm">
           <div class="builder-form-heading"><div><span class="builder-step">01 / YOUR MESSAGE</span><h2>Make it personal.</h2></div><span class="builder-spark">✦</span></div>
           <div class="builder-fields">
-            <label class="builder-field"><span>To <b>*</b></span><input id="wishTo" name="to" type="text" maxlength="60" placeholder="Who is this wish for?" autocomplete="off" required></label>
+            <label class="builder-field"><span>To <b>*</b></span><input id="wishTo" name="to" type="text" maxlength="60" placeholder="Who is this for?" autocomplete="off" required></label>
             <label class="builder-field"><span>From <b>*</b></span><input id="wishFrom" name="from" type="text" maxlength="60" placeholder="Your name" autocomplete="off" required></label>
+            <label class="builder-field builder-occasion-field"><span>What are you celebrating? <b>*</b></span>
+              <select id="wishOccasion" name="occasion" required>
+                <option value="birthday" selected>🎂 Birthday</option>
+                <option value="anniversary">💞 Anniversary</option>
+                <option value="wedding">💍 Wedding</option>
+                <option value="engagement">💗 Engagement</option>
+                <option value="valentines">❤️ Valentine's Day</option>
+                <option value="graduation">🎓 Graduation</option>
+                <option value="friendship">🫶 Friendship Day</option>
+                <option value="mothers-day">🌷 Mother's Day</option>
+                <option value="fathers-day">💙 Father's Day</option>
+                <option value="new-baby">🍼 New Baby</option>
+                <option value="congratulations">🎉 Congratulations</option>
+                <option value="thank-you">💌 Thank You</option>
+                <option value="eid">🌙 Eid Mubarak</option>
+                <option value="new-year">✨ New Year</option>
+                <option value="just-because">🌼 Just Because</option>
+                <option value="custom">✦ Other special day</option>
+              </select>
+            </label>
+            <label class="builder-field builder-custom-occasion" id="customOccasionField" hidden><span>Name your special day <b>*</b></span><input id="customOccasion" name="customOccasion" type="text" maxlength="45" placeholder="e.g. First job, promotion, new home" autocomplete="off"></label>
             <label class="builder-field builder-message-field"><span>Your message <b>*</b></span><textarea id="wishMessage" name="message" rows="4" maxlength="900" placeholder="Write something they'll love to read..." required></textarea><small><span id="messageCount">0</span>/900 characters</small></label>
           </div>
+          <div class="quote-suggestion" id="quoteSuggestion">
+            <div class="quote-suggestion-copy"><span class="quote-suggestion-label">A LITTLE WORD INSPIRATION</span><p id="suggestedQuote">May this year bring you more laughter, more wonder and a thousand reasons to smile.</p></div>
+            <div class="quote-suggestion-actions"><button type="button" id="nextSuggestedQuote">Another idea ↻</button><button type="button" id="useSuggestedQuote">Use this quote <span>↗</span></button></div>
+          </div>
 
-          <div class="builder-flower-heading"><div><span class="builder-step">02 / THEIR FAVOURITE FLOWER</span><h2>Choose the bloom.</h2></div><span class="flower-choice-note">The whole theme will change.</span></div>
+          <div class="builder-flower-heading"><div><span class="builder-step">03 / THEIR FAVOURITE FLOWER</span><h2>Choose the bloom.</h2></div><span class="flower-choice-note">The flower art and colours will adapt.</span></div>
           <div class="flower-choice-grid" id="flowerChoices" role="group" aria-label="Choose a favourite flower">
             <button class="flower-choice is-selected" type="button" data-flower="sunflower" aria-pressed="true"><span class="flower-choice-glyph">🌻</span><b>Sunflower</b><small>Golden · joyful</small></button>
             <button class="flower-choice" type="button" data-flower="rose" aria-pressed="false"><span class="flower-choice-glyph">🌹</span><b>Rose</b><small>Romantic · warm</small></button>
@@ -51,7 +76,7 @@
             <button class="flower-choice" type="button" data-flower="hydrangea" aria-pressed="false"><span class="flower-choice-glyph">💠</span><b>Hydrangea</b><small>Dreamy · blue</small></button>
           </div>
 
-          <button class="builder-create-button" type="submit">Create my birthday website <span>↗</span></button>
+          <button class="builder-create-button" type="submit">Create my special-day website <span>↗</span></button>
           <p class="builder-privacy"><span>✦</span> Free to use. No account, payment, database or sign-up. Your details are placed in the share link, not stored on a server.</p>
           <p class="builder-status" id="builderStatus" role="status" aria-live="polite"></p>
         </form>
@@ -61,7 +86,7 @@
           <div class="wish-preview-card" id="wishPreviewCard" data-flower="sunflower">
             <div class="wish-preview-orbit"></div>
             <div class="wish-preview-flower" id="previewFlower">🌻</div>
-            <div class="wish-preview-kicker">A LITTLE BIRTHDAY WISH FOR</div>
+            <div class="wish-preview-kicker" id="previewKicker">A LITTLE BIRTHDAY WISH FOR</div>
             <h2 id="previewTo">Someone special</h2>
             <div class="wish-preview-divider"><span>✦</span></div>
             <p id="previewMessage">Your thoughtful words will appear here. Make them smile.</p>
@@ -73,7 +98,7 @@
         </aside>
       </div>
 
-      <footer class="builder-footer"><span>✿ BLOOMWISH</span><span>A FREE, OPEN-SOURCE BIRTHDAY TEMPLATE</span><span>MADE TO MAKE SOMEONE SMILE</span></footer>
+      <footer class="builder-footer"><span>✿ BLOOMWISH</span><span>A FREE, OPEN-SOURCE CELEBRATION TEMPLATE</span><span>MADE TO MAKE SOMEONE SMILE</span></footer>
     </div>
   </section>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"><span></span></div>
@@ -219,13 +244,19 @@
                 <p class="letter-message">Your message will appear here, written especially for someone you care about.</p>
                 <p class="letter-message">Wishing you a year of loud laughter, good food, big wins and plenty of sunny, happy days.</p>
                 <div class="letter-signature">With love, someone who cares</div>
-                <div class="cake-area">
+                <div class="cake-area" id="cakeArea">
                   <div class="cake-illustration" aria-label="A birthday cake with twelve candles">
                     <div class="cake-plate"></div>
                     <div class="cake-bottom"><span class="cake-drip"></span><i class="cake-berry berry-one"></i><i class="cake-berry berry-two"></i><i class="cake-berry berry-three"></i></div>
                     <div class="cake-top"><span class="top-drip"></span><span class="cake-flower">✿</span></div>
                     <div class="candle-row" id="candles" aria-label="Birthday candles"></div>
                   </div>
+                </div>
+                <div class="occasion-moment" id="occasionMoment" hidden>
+                  <div class="occasion-moment-orbit" aria-hidden="true"></div>
+                  <div class="occasion-moment-symbol" id="occasionMomentSymbol" aria-hidden="true">♡</div>
+                  <div class="occasion-moment-kicker" id="occasionMomentKicker">A LITTLE ANNIVERSARY THOUGHT</div>
+                  <p id="occasionMomentQuote">Every year with you adds another beautiful page to our favourite story.</p>
                 </div>
                 <p class="candle-tip" id="candleTip" aria-live="polite">Tap the flames to blow them out</p>
                 <div class="letter-footer">A DAY FULL OF SUNSHINE <span>✦</span></div>
@@ -314,7 +345,7 @@
   <footer class="site-footer">
     <a class="brand footer-brand" href="#top"><span class="brand-flower">✿</span><span>BLOOMWISH</span></a>
     <p>May your days always find the sunshine. <span>✦</span></p>
-    <div class="footer-credit">A FREE BIRTHDAY TEMPLATE · <a href="#create" id="createAnotherWish">MAKE YOUR OWN WISH ↗</a></div>
+    <div class="footer-credit">A FREE SPECIAL-DAY TEMPLATE · <a href="#create" id="createAnotherWish">MAKE YOUR OWN WISH ↗</a></div>
   </footer>
 
   <div class="game-modal" id="gameModal" hidden role="dialog" aria-modal="true" aria-labelledby="gameTitle">
@@ -340,7 +371,7 @@
         <canvas id="gameCanvas" aria-label="Sunflower World Run, a 3D third-person runner. Collect 20 sun tokens, switch lanes, jump over logs and stumps, slide beneath low gates, avoid crates and ice walls, and collect shield and magnet power-ups. Use arrow keys, Space to jump, Down to slide, or swipe on mobile."></canvas>
         <div class="game-overlay game-intro" id="gameIntro">
           <div class="overlay-sparkle">✦</div>
-          <div class="overlay-kicker">A LITTLE BIRTHDAY QUEST</div>
+          <div class="overlay-kicker" id="gameOccasionKicker">A LITTLE BIRTHDAY QUEST</div>
           <h2 id="gameTitle">Run beyond the <em>sunny world.</em></h2>
           <p>Race through enchanted woods, a lantern-lit village and a frozen mountain pass. Switch lanes, jump, slide and collect glowing seeds and celebrate every milestone along the way.</p>
           <div class="intro-controls"><span>← → <small>CHANGE LANES</small></span><span>SPACE ↑ <small>JUMP</small></span><span>↓ <small>SLIDE</small></span><span>✦ <small>COLLECT TOKENS</small></span></div>

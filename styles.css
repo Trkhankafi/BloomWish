@@ -978,6 +978,38 @@ body.builder-view #wishBuilder { display: block; }
 .cover-corner { color:color-mix(in srgb,var(--theme-accent-dark) 60%,transparent); }
 .cake-flower,.finale-mark { color:var(--gold); }
 .site-header .brand-flower { border-color:color-mix(in srgb,var(--gold-bright) 48%,transparent); }
+
+/* Occasion selector, suggested copy and occasion-specific card moment. */
+.builder-occasion-field,.builder-custom-occasion { grid-column:1 / -1; }
+.builder-field select { width:100%; min-height:45px; border:1px solid rgba(47,76,53,.19); border-radius:8px; outline:none; appearance:none; background:linear-gradient(45deg,transparent 50%,#71806a 50%) calc(100% - 17px) 19px/6px 6px no-repeat,rgba(255,255,255,.88); padding:11px 38px 11px 13px; color:#23372a; font:600 12px/1.55 var(--sans); cursor:pointer; transition:border-color .2s,box-shadow .2s,background .2s; }
+.builder-field select:focus { border-color:#b88e4a; background-color:#fff; box-shadow:0 0 0 3px rgba(184,142,74,.13); }
+.builder-custom-occasion[hidden],.cake-area[hidden],.candle-tip[hidden],.card-instruction[hidden] { display:none !important; }
+.quote-suggestion { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:14px; padding:13px 14px; border:1px solid rgba(184,142,74,.2); border-radius:9px; background:linear-gradient(120deg,rgba(247,238,216,.8),rgba(255,255,255,.72)); }
+.quote-suggestion-copy { min-width:0; }
+.quote-suggestion-label { display:block; color:#94713e; font-size:7px; font-weight:800; letter-spacing:.16em; }
+.quote-suggestion p { margin:6px 0 0; color:#59664f; font:italic 13px/1.5 var(--serif); }
+.quote-suggestion-actions { display:flex; flex:0 0 auto; align-items:center; gap:7px; }
+.quote-suggestion button { flex:0 0 auto; border:1px solid rgba(123,93,47,.25); border-radius:999px; background:#fffaf0; padding:9px 12px; color:#6c512b; font-size:9px; font-weight:800; cursor:pointer; }
+.quote-suggestion button span { margin-left:4px; }
+.quote-suggestion button[hidden] { display:none !important; }
+.occasion-moment { position:relative; isolation:isolate; display:grid; flex:1; min-height:170px; width:100%; place-content:center; justify-items:center; gap:10px; overflow:hidden; padding:20px 12px; }
+.occasion-moment[hidden] { display:none !important; }
+.occasion-moment-orbit { position:absolute; z-index:-1; width:190px; height:190px; border:1px solid color-mix(in srgb,var(--gold) 26%,transparent); border-radius:50%; box-shadow:0 0 0 18px color-mix(in srgb,var(--gold) 5%,transparent),0 0 0 38px color-mix(in srgb,var(--gold) 3%,transparent); }
+.occasion-moment-symbol { color:var(--gold); font-size:35px; line-height:1; text-shadow:0 4px 16px var(--theme-glow); }
+.occasion-moment-kicker { color:var(--theme-accent-dark); font-size:7px; font-weight:800; letter-spacing:.2em; }
+.occasion-moment p { max-width:350px; margin:0; color:var(--ink); font:italic 17px/1.55 var(--serif); }
+html[data-occasion="anniversary"] .hero-section { background:radial-gradient(ellipse at 72% 22%,rgba(228,155,178,.18),transparent 38%),linear-gradient(115deg,var(--forest-deep),var(--forest) 48%,var(--forest-soft)); }
+html[data-occasion="anniversary"] .card-cover .cover-front { background:radial-gradient(circle at 50% 35%,#ffe3e8,#e9aaba 58%,#bd718b 100%); border-color:#d28ba1; }
+html[data-occasion="anniversary"] .cover-front::before { border-color:rgba(112,45,69,.3); }
+html[data-occasion="anniversary"] .cover-label,html[data-occasion="anniversary"] .cover-prompt { color:#70394e; }
+html[data-occasion="anniversary"] .card-halo { background:radial-gradient(ellipse,rgba(218,133,158,.25),transparent 68%); }
+html[data-occasion="anniversary"] .finale-glow { background:radial-gradient(ellipse,rgba(205,118,149,.18),transparent 68%); }
+@media (max-width:600px) {
+  .quote-suggestion { align-items:flex-start; flex-direction:column; }
+  .quote-suggestion-actions { align-self:flex-end; }
+  .occasion-moment p { font-size:15px; }
+}
+
 @media (max-width:900px) {
   .builder-layout { grid-template-columns:1fr; }
   .builder-preview-panel { order:-1; }

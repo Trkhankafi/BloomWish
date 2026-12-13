@@ -1,28 +1,28 @@
-# BloomWish test report
+# BloomWish test report — occasion templates update
 
-## Checks completed in this build
+## Automated checks completed
 
 - `node --check js/wish-maker.js` — passed.
 - `node --check js/main.js` — passed.
 - `node --check js/game.js` — passed.
-- `node tests/test-wish-links.js` — passed. Covers Unicode names, emoji, multi-line messages, validation, unknown-flower fallback and all eight theme IDs.
-- HTML ID audit — 77 unique IDs; no duplicates.
-- Local script and stylesheet reference audit — passed.
+- `node tests/test-wish-links.js` — passed. Covers Unicode names, emoji, multiline messages, required-field validation, unknown-flower fallback, all 15 predefined occasion IDs, custom occasion names, and v1 birthday-link compatibility.
+- HTML ID audit — 91 IDs; no duplicates.
+- Local script and stylesheet reference audit — passed; no missing local references.
 - CSS parser audit — 0 top-level parse errors.
-- Source audit — no Farhana/Kafi-specific names remain in the generic public site source.
 - ZIP integrity check — passed.
 
 ## Browser testing limitation
 
-A full interactive Chromium run and real-device screenshot could not be completed in this build environment because browser navigation was blocked by its administrator policy. The source package therefore does not claim that physical Android/iPhone rendering has been verified.
+A full interactive browser session and rendered screenshot could not be completed in this container: the installed headless Chromium process did not finish starting. Therefore, this report does not claim that the new occasion flows have been visually verified on a real browser or Android/iPhone device.
 
 ## Manual checks after deployment
 
-1. Create a wish with each of the eight flower themes.
-2. Test accented characters, emoji and multi-line messages.
-3. Copy/share the generated link and open it in a private/incognito browser.
-4. Confirm the recipient name, sender, message, floral artwork and theme load correctly.
-5. Open the card and extinguish all twelve candles.
-6. Launch the flower runner; test jump, slide, collisions, pause and restart.
-7. Verify milestone celebrations at 20, 100, 150, 200, 250 and later thresholds do not end the run.
-8. Test mobile layout on an actual Android phone and desktop layout in a desktop browser.
+1. Select Birthday and confirm the cake, twelve candles and birthday copy remain visible.
+2. Select Anniversary and confirm the rose-toned palette, romantic wording, quote suggestions and non-birthday quote card appear; the birthday cake/candles should be hidden.
+3. Use **Another idea** to cycle through anniversary quotes, then **Use this quote** to place one into the message field.
+4. Test Wedding, Engagement, Valentine's Day, Graduation, Friendship Day, Mother's Day, Father's Day, New Baby, Congratulations, Thank You, Eid, New Year and Just Because.
+5. Select Other special day, enter a custom occasion name, and confirm it appears in the preview and generated page.
+6. Generate a link and open it in a private/incognito browser; confirm occasion, flower, recipient, sender and message persist.
+7. Open an older v1 birthday link and confirm it still renders as a birthday page.
+8. Confirm the flower artwork still follows the selected flower while the occasion controls the overall palette and copy.
+9. Test the page, card, sound and game on Android and desktop.
