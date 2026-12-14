@@ -1,0 +1,55 @@
+/* Motion & modern layer for the builder (home) page. Remove the two tags in index.html to undo. */
+.builder-view .wish-builder{background:linear-gradient(160deg,#07110c,#0f2318 55%,#16301f)}
+.fx-aurora{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.fx-aurora i{position:absolute;width:52vmax;height:52vmax;border-radius:50%;opacity:.5;will-change:transform;animation:fx-drift 18s ease-in-out infinite alternate}
+.fx-aurora i:nth-child(1){left:-18vmax;top:-20vmax;background:radial-gradient(closest-side,rgba(232,173,55,.42),transparent)}
+.fx-aurora i:nth-child(2){right:-22vmax;top:8vmax;background:radial-gradient(closest-side,rgba(226,110,140,.30),transparent);animation-duration:23s;animation-delay:-8s}
+.fx-aurora i:nth-child(3){left:25vw;top:60vmax;background:radial-gradient(closest-side,rgba(88,190,140,.30),transparent);animation-duration:27s;animation-delay:-4s}
+@keyframes fx-drift{to{transform:translate3d(8vmax,6vmax,0) scale(1.18)}}
+#fxPetals{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40;display:none}
+.builder-view #fxPetals{display:block}
+
+.builder-view .builder-intro{padding-block:34px 14px}
+.builder-view .builder-intro h1{font-size:clamp(36px,6vw,80px);line-height:1.02;letter-spacing:-.035em}
+.builder-view .builder-intro h1 .fx-line{display:block;overflow:hidden;padding-bottom:.08em}
+.builder-view .builder-intro h1 .fx-line>span{display:block;animation:fx-rise 1s cubic-bezier(.2,.8,.2,1) both}
+.builder-view .builder-intro h1 .fx-line:nth-child(2)>span{animation-delay:.14s}
+.builder-view .builder-intro h1 em{background:linear-gradient(100deg,#e9c67d 20%,#fff3cf 40%,#f2a7b5 55%,#e9c67d 75%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:fx-shine 7s linear infinite}
+@keyframes fx-rise{from{transform:translateY(110%) rotate(3deg)}}
+@keyframes fx-shine{to{background-position:-250% 0}}
+.builder-view .builder-eyebrow,.builder-view .builder-intro p{animation:fx-up .9s .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fx-up{from{opacity:0;translate:0 22px}}
+
+.builder-view .builder-form-card{border-radius:26px;box-shadow:0 40px 100px rgba(0,0,0,.38);animation:fx-up .9s .42s both}
+.builder-view .builder-preview-panel{border-radius:26px;animation:fx-up .9s .55s both}
+@media (min-width:981px){.builder-view .wish-builder{overflow:clip}.builder-view .builder-preview-panel{position:sticky;top:18px;align-self:start}}
+.builder-view .builder-field :is(input,select,textarea){border-radius:12px;transition:border-color .25s,box-shadow .25s,translate .25s}
+.builder-view .builder-field :is(input,select,textarea):focus{translate:0 -2px;border-color:#c89b4c;box-shadow:0 0 0 4px rgba(232,173,55,.18),0 10px 24px rgba(60,80,50,.10)}
+
+.builder-view .fx-reveal{opacity:0;translate:0 30px;transition:opacity .7s,translate .7s cubic-bezier(.2,.8,.2,1)}
+.builder-view .fx-reveal.fx-in{opacity:1;translate:0 0}
+.builder-view :is(.flower-choice,.palette-choice,.font-choice){border-radius:14px;transition:transform .25s cubic-bezier(.2,1.6,.4,1),box-shadow .25s,border-color .25s,background .25s}
+.builder-view :is(.flower-choice,.palette-choice,.font-choice):hover{transform:translateY(-6px) scale(1.03);box-shadow:0 14px 28px rgba(70,80,40,.16)}
+.builder-view .flower-choice-glyph{display:block;transition:transform .35s cubic-bezier(.2,1.8,.4,1)}
+.builder-view .flower-choice:hover .flower-choice-glyph{transform:scale(1.28) rotate(-10deg)}
+.builder-view .fx-pop{animation:fx-pop .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes fx-pop{45%{scale:1.09}}
+
+.builder-view .builder-create-button{position:relative;overflow:hidden;min-height:62px;border-radius:999px;background:linear-gradient(110deg,#1d4a31,#2f6b47,#1d4a31);background-size:220% 100%;animation:fx-flow 6s ease-in-out infinite alternate}
+.builder-view .builder-create-button::after{content:"";position:absolute;top:0;bottom:0;width:28%;left:-40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);animation:fx-sheen 3.6s ease-in-out infinite}
+@keyframes fx-flow{to{background-position:100% 0}}
+@keyframes fx-sheen{55%,100%{left:130%}}
+
+.builder-view .wish-preview-card{border-radius:20px;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out}
+.builder-view .wish-preview-flower{animation:fx-float 4s ease-in-out infinite}
+.builder-view .wish-preview-flower.fx-swap{animation:fx-swap .6s cubic-bezier(.2,1.6,.4,1)}
+.builder-view .wish-preview-orbit{animation:fx-spin 26s linear infinite;border-style:dashed}
+@keyframes fx-float{50%{translate:0 -10px;rotate:6deg}}
+@keyframes fx-swap{from{scale:.2;rotate:-140deg;opacity:0}}
+@keyframes fx-spin{to{rotate:360deg}}
+
+@media (prefers-reduced-motion:reduce){
+  .builder-view .wish-builder *,.builder-view .wish-builder *::after{animation:none!important;transition:none!important}
+  .builder-view .fx-reveal{opacity:1;translate:none}
+  .builder-view #fxPetals{display:none}
+}

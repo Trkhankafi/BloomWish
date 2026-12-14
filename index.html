@@ -10,11 +10,13 @@
   <title>BloomWish — Special Days in Bloom</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600;700;800&family=Playfair+Display:wght@500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:wght@500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./motion.css">
   <script src="./js/wish-maker.js" defer></script>
   <script src="./js/main.js" defer></script>
   <script src="./js/game.js" defer></script>
+  <script src="./js/motion.js" defer></script>
 </head>
 <body class="builder-view">
   <section class="wish-builder" id="wishBuilder" aria-labelledby="builderTitle">
@@ -268,7 +270,6 @@
                 <p class="letter-greeting">Dear someone special,</p>
                 <p class="letter-message">Your message will appear here, written especially for someone you care about.</p>
                 <p class="letter-message">Wishing you a year of loud laughter, good food, big wins and plenty of sunny, happy days.</p>
-                <p class="letter-message">Wishing you a year of loud laughter, good food, big wins and plenty of sunny, happy days.</p>
                 <div class="letter-signature">With love, someone who cares</div>
                 <div class="cake-area" id="cakeArea">
                   <div class="cake-illustration" aria-label="A birthday cake with twelve candles">
@@ -350,7 +351,7 @@
             <div class="preview-rock"></div>
             <div class="preview-hud"><span>🌻 08 SEEDS</span><span>BEST 1,240</span></div>
           </div>
-          <div class="preview-caption"><span class="caption-dot">THE GOLDEN FIELD IS WAITING</span></div>
+          <div class="preview-caption"><span class="caption-dot"></span> THE GOLDEN FIELD IS WAITING</div>
         </div>
       </div>
     </section>
@@ -382,8 +383,8 @@
           <div class="hud-stat"><small>SEEDS</small><strong id="seedCount">00 <i>COLLECTED</i></strong></div>
           <div class="hud-progress"><div class="hud-progress-track"><span id="seedProgress"></span></div><small>NEXT 20</small></div>
           <div class="hud-stat hud-lives"><small>HEARTS</small><strong id="lifeCount" aria-label="3 hearts">♥ ♥ ♥</strong></div>
-          <div class="hud-stat hud-combo"><small>STREAK</strong><strong id="comboCount">—</strong></div>
-          <div class="hud-stat hud-score"><small>SCORE</strong><strong id="scoreCount">0000</strong></div>
+          <div class="hud-stat hud-combo"><small>STREAK</small><strong id="comboCount">—</strong></div>
+          <div class="hud-stat hud-score"><small>SCORE</small><strong id="scoreCount">0000</strong></div>
         </div>
         <div class="game-top-actions">
           <button class="game-icon-button" id="pauseGame" type="button" aria-label="Pause game" hidden>Ⅱ</button>
@@ -400,7 +401,7 @@
           <div class="overlay-kicker" id="gameOccasionKicker">A LITTLE BIRTHDAY QUEST</div>
           <h2 id="gameTitle">Run beyond the <em>sunny world.</em></h2>
           <p>Race through enchanted woods, a lantern-lit village and a frozen mountain pass. Switch lanes, jump, slide and collect glowing seeds and celebrate every milestone along the way.</p>
-          <div class="intro-controls"><span>← → <small>CHANGE LANES</small></span><span>Space ↑ <small>JUMP</small></span><span>↓ <small>SLIDE</small></span><span>✦ <small>COLLECT TOKENS</small></span></div>
+          <div class="intro-controls"><span>← → <small>CHANGE LANES</small></span><span>SPACE ↑ <small>JUMP</small></span><span>↓ <small>SLIDE</small></span><span>✦ <small>COLLECT TOKENS</small></span></div>
           <button class="button button-gold" id="startGame" type="button">Start the adventure <span>→</span></button>
         </div>
         <div class="game-overlay game-pause" id="gamePause" hidden>
