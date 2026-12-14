@@ -9,7 +9,7 @@
     lavender: { name:'Lavender', glyph:'🪻', phrase:'soft as a lovely dream', accent:'#9a83c6', bright:'#c7b6e8', dark:'#65518e', forest:'#3d3158', deep:'#1c172b', soft:'#655581', leaf:'#879b78', cream:'#f4f0ff', paper:'#fffaff', ink:'#302842', muted:'#817893', line:'rgba(105,83,145,.16)', glow:'rgba(190,166,232,.23)', petal1:'#e9dfff', petal2:'#bba4e5', petal3:'#8066b5', center:'#725a9b', petals:14, petalRx:11, petalRy:28 },
     daisy: { name:'Daisy', glyph:'🌼', phrase:'bright with little joys', accent:'#d9b94e', bright:'#f5df83', dark:'#a1862d', forest:'#3b4a32', deep:'#1c2818', soft:'#627849', leaf:'#8aa66b', cream:'#fffbe9', paper:'#fffef7', ink:'#303d2a', muted:'#81856d', line:'rgba(116,111,54,.16)', glow:'rgba(246,221,123,.22)', petal1:'#fffef0', petal2:'#f5e28a', petal3:'#d2b648', center:'#b67a27', petals:20, petalRx:9, petalRy:29 },
     cherry: { name:'Cherry blossom', glyph:'🌸', phrase:'gentle as spring', accent:'#d984a5', bright:'#f5bfd1', dark:'#a65076', forest:'#4a2d3c', deep:'#241720', soft:'#75475d', leaf:'#8da17c', cream:'#fff1f6', paper:'#fffafd', ink:'#432938', muted:'#947c89', line:'rgba(159,83,119,.15)', glow:'rgba(244,174,201,.22)', petal1:'#fff0f5', petal2:'#f5b6ce', petal3:'#d77d9f', center:'#bd8a4d', petals:5, petalRx:18, petalRy:24 },
-    hydrangea: { name:'Hydrangea', glyph:'💠', phrase:'as lovely as a summer sky', accent:'#7199c9', bright:'#a9c9ed', dark:'#456b9e', forest:'#263f5a', deep:'#122237', soft:'#426486', leaf:'#819d83', cream:'#eef5ff', paper:'#fbfdff', ink:'#24384d', muted:'#71869a', line:'rgba(66,107,158,.16)', glow:'rgba(146,190,234,.24)', petal1:'#e8f3ff', petal2:'#a9c9ed', petal3:'#668fc4', center:'#5679a6', petals:12, petalRx:12, petalRy:24 }
+    hydrangea: { name:'Hydrangea', glyph:'💐', phrase:'as lovely as a summer sky', accent:'#7199c9', bright:'#a9c9ed', dark:'#456b9e', forest:'#263f5a', deep:'#122237', soft:'#426486', leaf:'#819d83', cream:'#eef5ff', paper:'#fbfdff', ink:'#24384d', muted:'#71869a', line:'rgba(66,107,158,.16)', glow:'rgba(146,190,234,.24)', petal1:'#e8f3ff', petal2:'#a9c9ed', petal3:'#668fc4', center:'#5679a6', petals:12, petalRx:12, petalRy:24 }
   };
 
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -155,6 +155,7 @@
     playful: { label:'Playful', serif:'"Pacifico", cursive', sans:'"Manrope", system-ui, sans-serif', script:'"Pacifico", cursive' }
   };
   const DEFAULT = { v:3, to:'', from:'', message:'', flower:'sunflower', occasion:'birthday', customOccasion:'', palette:'auto', font:'editorial' };
+  const MUSIC = ['occasion', 'hearth', 'musicbox', 'guitar', 'lullaby'];
   const flowerName = (id) => FLOWERS[id] ? FLOWERS[id].name : FLOWERS.sunflower.name;
   const occasionName = (id) => OCCASIONS[id] ? OCCASIONS[id].label : 'Special Day';
   const CUSTOM_OCCASION = {
@@ -185,7 +186,10 @@
     const palette = Object.prototype.hasOwnProperty.call(PALETTES, raw.palette) ? raw.palette : 'auto';
     const font = Object.prototype.hasOwnProperty.call(FONT_PRESETS, raw.font) ? raw.font : 'editorial';
     if (!to || !from || !message || (occasion === 'custom' && !customOccasion)) return null;
-    return { v:3, to, from, message, flower, occasion, customOccasion, palette, font };
+    const wish = { v:3, to, from, message, flower, occasion, customOccasion, palette, font };
+    // Only saved when changed, so older links keep opening with the occasion tune.
+    if (MUSIC.includes(raw.music) && raw.music !== 'occasion') wish.music = raw.music;
+    return wish;
   }
 
   function encodeWish(wish) {
@@ -236,32 +240,29 @@
     Object.entries(vars).forEach(([key, value]) => { if (value) target.style.setProperty(key, value); });
   }
 
-  function flowerSvg(theme) {
-    const n = theme.petals;
-    const petals = [];
-    for (let i = 0; i < n; i += 1) {
-      const angle = (360 / n) * i;
-      const rx = theme.petalRx;
-      const ry = theme.petalRy;
-      const y = 100 - ry * .72;
-      petals.push(`<ellipse cx="100" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${angle} 100 100)" fill="url(#petalGradient)" stroke="${theme.petal3}" stroke-opacity=".38" stroke-width="1.1"/>`);
-    }
-    const dots = Array.from({length:22}, (_, i) => {
-      const a = i * 2.39996, r = 23 * Math.sqrt(i / 22);
-      return `<circle cx="${100 + Math.cos(a)*r}" cy="${100 + Math.sin(a)*r}" r="1.7" fill="#fff5d8" opacity=".65"/>`;
-    }).join('');
-    return `<svg viewBox="0 0 200 200" role="img" aria-label="${theme.name} flower"><defs><radialGradient id="petalGradient" cx="35%" cy="22%" r="85%"><stop offset="0" stop-color="${theme.petal1}"/><stop offset=".58" stop-color="${theme.petal2}"/><stop offset="1" stop-color="${theme.petal3}"/></radialGradient><radialGradient id="centerGradient" cx="35%" cy="28%"><stop offset="0" stop-color="#f7dfad"/><stop offset=".45" stop-color="${theme.center}"/><stop offset="1" stop-color="#3a2a23"/></radialGradient></defs><g>${petals.join('')}</g><circle cx="100" cy="100" r="31" fill="url(#centerGradient)" stroke="${theme.center}" stroke-width="2"/>${dots}</svg>`;
-  }
+  const flowerArt = (key, options) => (window.BloomFlowers ? window.BloomFlowers.svg(key, options) : '');
+  const flowerIcon = (key) => `<span class="flower-icon" aria-hidden="true">${flowerArt(key)}</span>`;
 
-  function updateFlowerArtwork(theme) {
+  function updateFlowerArtwork(key, theme) {
+    const lower = theme.name.toLowerCase();
     const heroFlower = $('.art-sunflower');
     const coverFlower = $('.cover-flower');
-    if (heroFlower) heroFlower.innerHTML = flowerSvg(theme);
-    if (coverFlower) coverFlower.innerHTML = flowerSvg(theme);
-    const glyphTargets = ['.brand-flower', '.cake-flower', '.finale-mark', '.letter-topline span:last-child'];
-    glyphTargets.forEach(selector => $$(selector).forEach(el => { el.textContent = theme.glyph; }));
+    if (heroFlower) heroFlower.innerHTML = flowerArt(key, { label:`${theme.name} flower` });
+    if (coverFlower) coverFlower.innerHTML = flowerArt(key);
+    const iconTargets = ['.brand-flower', '.cake-flower', '.finale-mark', '.letter-topline span:last-child', '.mini-letter i', '.preview-flower', '.result-flower', '.game-brand > span'];
+    iconTargets.forEach(selector => $$(selector).forEach(el => { el.innerHTML = flowerIcon(key); }));
+    const runnerHead = $('.runner-petals');
+    if (runnerHead) { runnerHead.innerHTML = flowerArt(key, { stem:false }); runnerHead.parentElement.dataset.flower = key; }
+    const previewHud = $('.preview-hud span');
+    if (previewHud) previewHud.innerHTML = `${flowerIcon(key)} 08 SEEDS`;
+    setPlainText('.note-top', '');
+    const note = $('.note-top');
+    if (note) note.innerHTML = `<span>01</span> ${lower}`;
     const heroArt = $('.hero-art');
-    if (heroArt) heroArt.setAttribute('aria-label', `Illustration of a ${theme.name.toLowerCase()}`);
+    if (heroArt) heroArt.setAttribute('aria-label', `Illustration of a ${lower}`);
+    const gameName = $('.game-brand strong');
+    if (gameName) gameName.textContent = `${theme.name.toUpperCase()} WORLD RUN`;
+    setPlainText('#gamePause .overlay-kicker + h2 + p', `The ${lower} field will wait right here. Catch your breath, then jump back in.`);
   }
 
   function setPlainText(selector, value) {
@@ -331,7 +332,7 @@
     setHeadingParts('#heroTitle', occasion.heroStart, occasion.heroEm);
     setPlainText('.hero-description', occasion.heroDescription.replaceAll('{to}', wish.to));
     setButtonLabel('.hero-actions .button-gold', occasion.heroButton);
-    setButtonLabel('#heroPlay', occasion.heroExplore);
+    setButtonLabel('#heroPlay', occasion.heroExplore.replace('sunflower', theme.name.toLowerCase()));
     const signoff = $('.hero-signoff');
     if (signoff) {
       const dot = $('.signoff-dot', signoff);
@@ -384,9 +385,7 @@
     setButtonLabel('#launchGame', `Enter the ${occasion.label.toLowerCase()} adventure`);
     setPlainText('#backToBirthday', 'Back to the celebration');
     setTextBeforeSpan('.site-footer > p', `May this ${occasion.label.toLowerCase()} bring beautiful moments.`);
-    updateFlowerArtwork(theme);
-    const milestoneFlower = $('.seed-milestone-flower');
-    if (milestoneFlower) milestoneFlower.textContent = theme.glyph;
+    updateFlowerArtwork(wish.flower, theme);
     const paletteNote = $('.builder-preview-caption');
     if (paletteNote) paletteNote.innerHTML = '<span>✧</span> YOUR PALETTE SETS THE COLOURS; YOUR FLOWER SETS THE FLORAL ARTWORK.';
     window.dispatchEvent(new CustomEvent('bloomwish:personalized', { detail:window.BloomWishConfig }));
@@ -409,12 +408,29 @@
     const status = $('#builderStatus');
     if (status) status.textContent = message;
     document.title = 'BloomWish — Special Days in Bloom';
+    setMusicChoice(selectedMusic, false);
     updateBuilderPreview();
+    window.dispatchEvent(new CustomEvent('bloomwish:builder'));
   }
 
   let selectedFlower = 'sunflower';
   let selectedPalette = 'auto';
   let selectedFont = 'editorial';
+  let selectedMusic = 'occasion';
+  let previewingMusic = '';
+
+  function setMusicChoice(key, play) {
+    selectedMusic = MUSIC.includes(key) ? key : 'occasion';
+    previewingMusic = play ? selectedMusic : '';
+    $$('.music-choice').forEach(item => {
+      const active = item.dataset.music === selectedMusic;
+      item.classList.toggle('is-selected', active);
+      item.setAttribute('aria-pressed', String(active));
+      const icon = $('i', item);
+      if (icon) icon.textContent = active && previewingMusic ? '❚❚' : '▶';
+    });
+  }
+
   function currentFormWish() {
     return {
       v:3,
@@ -425,7 +441,8 @@
       occasion:$('#wishOccasion')?.value || 'birthday',
       customOccasion:$('#customOccasion')?.value.trim() || '',
       palette:selectedPalette,
-      font:selectedFont
+      font:selectedFont,
+      music:selectedMusic
     };
   }
 
@@ -461,7 +478,8 @@
     applyVars(document.documentElement, theme, occasion, paletteInfo, fontInfo);
     const themeColorMeta = $('meta[name="theme-color"]');
     if (themeColorMeta) themeColorMeta.content = (paletteInfo.palette || occasion.palette || theme).deep;
-    setPlainText('#previewFlower', theme.glyph);
+    const previewFlower = $('#previewFlower');
+    if (previewFlower) previewFlower.innerHTML = flowerArt(selectedFlower);
     setPlainText('#previewKicker', occasion.previewKicker);
     setPlainText('#previewTo', wish.to || 'Someone special');
     setPlainText('#previewMessage', wish.message || (occasion.quotes?.[0] || occasion.quote || 'Your thoughtful words will appear here.'));
@@ -475,7 +493,7 @@
       };
       const desc = musicDescriptions[wish.occasion] || musicDescriptions.custom;
       const copy = $('small', musicNote);
-      if (copy) copy.textContent = desc;
+      if (copy) copy.textContent = selectedMusic === 'occasion' ? desc : `${window.BloomTunes?.label(selectedMusic) || 'Your chosen tune'} will play when they tap the page.`;
     }
     const count = $('#messageCount');
     if (count) count.textContent = String($('#wishMessage')?.value.length || 0);
@@ -537,6 +555,10 @@
     const flowerButtons = $$('.flower-choice');
     const paletteButtons = $$('.palette-choice');
     const fontButtons = $$('.font-choice');
+    flowerButtons.forEach(button => {
+      const slot = $('.flower-choice-glyph', button);
+      if (slot) { slot.innerHTML = flowerArt(button.dataset.flower); slot.setAttribute('aria-hidden', 'true'); }
+    });
     const initial = readWishFromLocation();
     if (initial) showWishPage(initial);
     else showBuilder(location.hash ? 'That wish link could not be read. Please create a new wish.' : '');
@@ -577,8 +599,17 @@
       });
     });
 
+    $$('.music-choice').forEach(button => {
+      button.addEventListener('click', () => {
+        const key = button.dataset.music;
+        setMusicChoice(key, previewingMusic !== key); // tap again to stop
+        updateBuilderPreview();
+        window.BirthdayAudio?.preview(previewingMusic, $('#wishOccasion')?.value);
+      });
+    });
+
     ['#wishTo','#wishFrom','#wishMessage','#customOccasion'].forEach(selector => $(selector)?.addEventListener('input', updateBuilderPreview));
-    $('#wishOccasion')?.addEventListener('change', () => { suggestedQuoteIndex = 0; updateBuilderPreview(); });
+    $('#wishOccasion')?.addEventListener('change', () => { suggestedQuoteIndex = 0; updateBuilderPreview(); if (previewingMusic) window.BirthdayAudio?.preview(previewingMusic, $('#wishOccasion').value); });
     $('#nextSuggestedQuote')?.addEventListener('click', () => { suggestedQuoteIndex += 1; updateSuggestedQuote(); });
     $('#useSuggestedQuote')?.addEventListener('click', () => {
       const wish = currentFormWish();
@@ -609,6 +640,7 @@
       selectedFlower = 'sunflower';
       selectedPalette = 'auto';
       selectedFont = 'editorial';
+      selectedMusic = 'occasion';
       flowerButtons.forEach(item => { const active = item.dataset.flower === 'sunflower'; item.classList.toggle('is-selected', active); item.setAttribute('aria-pressed', String(active)); });
       paletteButtons.forEach(item => { const active = item.dataset.palette === 'auto'; item.classList.toggle('is-selected', active); item.setAttribute('aria-pressed', String(active)); });
       fontButtons.forEach(item => { const active = item.dataset.font === 'editorial'; item.classList.toggle('is-selected', active); item.setAttribute('aria-pressed', String(active)); });

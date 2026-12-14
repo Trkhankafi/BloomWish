@@ -197,7 +197,15 @@
     });
   }
 
-  function paintField(tw, ground, scale) {
+  function paintField(tw, ground, scale, key, head) {
+    // Shrink the flower once so thousands of tiny copies stay crisp.
+    let small = null;
+    if (head) {
+      const s = surface(48, 48, 1);
+      s.g.drawImage(head, 0, 0, 48, 48);
+      small = s.c;
+    }
+    const spread = key === 'tulip' || key === 'lavender' ? 3.5 : 2.7;
     const top = ground * .70;
     return layer(tw, top, ground + 2, scale, (g) => {
       const random = rng(23);
@@ -227,8 +235,8 @@
             g.lineWidth = Math.max(.7, size * .28);
             g.beginPath(); g.moveTo(wx, py); g.lineTo(wx - size * .2, py + size * 2.6); g.stroke();
             ellipse(g, wx - size * .8, py + size * 1.5, size * .8, size * .38, -.5, '#48752f');
-            ellipse(g, wx, py, size, size * .82, 0, petal);
-            ellipse(g, wx + size * .08, py + size * .05, size * .42, size * .36, 0, '#66401b');
+            if (small) g.drawImage(small, wx - size * spread / 2, py - size * spread / 2, size * spread, size * spread);
+            else ellipse(g, wx, py, size, size * .82, 0, petal);
           });
         }
       }
@@ -622,7 +630,9 @@
   let lite = false; // set on slow devices: drops the costliest effects
 
   function build(width, height, ground, size, dpr) {
-    const key = `${width}x${height}:${size.toFixed(1)}:${dpr}`;
+    const flower = document.documentElement.dataset.flower || 'sunflower';
+    const head = window.BloomFlowers ? window.BloomFlowers.raster(flower) : null;
+    const key = `${width}x${height}:${size.toFixed(1)}:${dpr}:${flower}:${head ? 1 : 0}`;
     if (cache && cache.key === key) return;
     const scale = Math.min(dpr, 1.5);
     const tw = Math.round(Math.max(1500, width + 240));
@@ -645,7 +655,7 @@
       key, width, height, ground, size, tw,
       mountains: paintMountains(tw, ground, scale),
       hills: paintHills(tw, ground, scale),
-      field: paintField(tw, ground, scale),
+      field: paintField(tw, ground, scale, flower, head),
       fence: paintFence(tw, ground, scale),
       path: paintPath(tw, ground, height, scale),
       front: paintForeground(tw, height, scale),

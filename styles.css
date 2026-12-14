@@ -1087,3 +1087,39 @@ html[data-occasion="anniversary"] .finale-glow { background:radial-gradient(elli
   .palette-choice { padding:9px 8px; }
   .font-choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* ---------- Flower artwork ---------- */
+.flower-icon { display:inline-block; width:1.25em; height:1.25em; line-height:0; vertical-align:-.22em; }
+.flower-icon svg, .flower-choice-glyph svg, .wish-preview-flower svg { display:block; width:100%; height:100%; }
+.flower-choice-glyph { display:block; width:36px; height:36px; flex:none; }
+.wish-preview-flower { width:84px; height:84px; margin-left:auto; margin-right:auto; }
+.cover-flower { animation:cover-flower-sway 7s ease-in-out infinite; }
+@keyframes cover-flower-sway { 0%,100% { transform:rotate(-4deg); } 50% { transform:rotate(4deg); } }
+.runner-petals { background:none; -webkit-mask:none; mask:none; border-radius:0; }
+.runner-petals svg { display:block; width:100%; height:100%; }
+.preview-runner[data-flower] .runner-face { background:rgba(255,246,224,.94); box-shadow:none; border:0; }
+.preview-runner[data-flower="sunflower"] .runner-face { background:radial-gradient(circle at 35% 30%, #a66e36, #59351e 75%); }
+.preview-runner[data-flower]:not([data-flower="sunflower"]) .runner-face { width:38%; top:19%; }
+.preview-runner[data-flower]:not([data-flower="sunflower"]) .runner-face i { background:#3a2416; }
+.preview-runner[data-flower]:not([data-flower="sunflower"]) .runner-face b { border-color:#3a2416; }
+@media (prefers-reduced-motion: reduce) { .cover-flower { animation:none; } }
+.art-sunflower svg { width:62%; margin:0 auto; }
+
+/* ---------- Music controls ---------- */
+.music-dock { position:fixed; z-index:70; right:14px; bottom:calc(14px + env(safe-area-inset-bottom, 0px)); display:flex; align-items:center; gap:6px; padding:6px; border:1px solid rgba(240,212,154,.35); border-radius:999px; background:rgba(8,26,18,.92); box-shadow:0 10px 30px rgba(0,0,0,.28); }
+.music-dock .sound-toggle { min-height:36px; border-radius:999px; }
+.music-dock select { min-height:36px; max-width:150px; padding:0 8px; border:1px solid rgba(240,212,154,.25); border-radius:999px; background:#10291c; color:#f5efdf; font:600 11px var(--sans); }
+body.builder-view .music-dock { display:none; }
+.music-choice-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin-top:14px; }
+.music-choice { display:flex; flex-direction:column; align-items:center; gap:4px; min-height:84px; padding:10px 4px; border:1px solid rgba(47,76,53,.14); border-radius:9px; background:rgba(255,255,255,.55); color:#1d3023; cursor:pointer; }
+.music-choice i { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#1d3023; color:#f6e2b3; font-style:normal; font-size:10px; }
+.music-choice b { font-size:9px; font-weight:800; }
+.music-choice small { color:#81887a; font-size:8px; text-align:center; }
+.music-choice.is-selected { border-color:#bd9653; background:#fff8e8; box-shadow:inset 0 0 0 1px rgba(189,150,83,.16),0 5px 16px rgba(105,79,37,.08); }
+@media (max-width:560px) { .music-choice-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .site-footer { padding-bottom:70px; } }
+.game-sound { position:absolute; z-index:12; top:52px; left:16px; min-height:30px; padding:0 11px; border:1px solid rgba(255,244,215,.38); border-radius:999px; background:rgba(9,27,20,.62); color:#fdf6e3; font:800 9px var(--sans); letter-spacing:.08em; cursor:pointer; }
+@media (max-width:560px) { .game-sound { top:42px; left:10px; } }
+/* The game has its own mute button, so the floating dock steps aside. */
+body.modal-open .music-dock { display:none; }
+/* Long names such as "Cherry blossom world run" would push the hearts under the buttons. */
+@media (max-width:430px) { .game-brand div { display:none; } }

@@ -101,11 +101,14 @@
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   let audioContext = null;
   let masterGain = null;
-  let soundEnabled = false;
-  let tuneTimer = 0;
-  let tuneIndex = 0;
-  let activeOscillators = new Set();
-  let activeTrackKey = null;
+  const MUTE_KEY = 'bloomwish-muted';
+  const readMuted = () => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch (_) { return false; } };
+  let soundEnabled = !readMuted(); // music is on unless this viewer muted it before
+  let bus = null;
+  let player = null;
+  let previewKey = '';
+  let previewOccasion = 'birthday';
+  let viewerChoice = '';
 
   const MUSIC_TRACKS = {
     birthday: { name:'Birthday Sparkle', wave:'sine', volume:.052, gap:105, notes:[[523.25,.28],[659.25,.28],[783.99,.42],[659.25,.28],[698.46,.28],[880,.42],[783.99,.52],[659.25,.3],[587.33,.3],[659.25,.55],[523.25,.3],[587.33,.62]], bass:[130.81,146.83,164.81,146.83], harmony:[[261.63,329.63],[329.63,392],[392,493.88],[329.63,392]] },
@@ -133,11 +136,13 @@
       masterGain = audioContext.createGain();
       masterGain.gain.value = 0.24;
       masterGain.connect(audioContext.destination);
+      bus = window.BloomTunes.createBus(audioContext);
     }
-    if (audioContext.state === 'suspended') audioContext.resume();
+    if (audioContext.state === 'suspended' && !document.hidden) audioContext.resume().catch(() => {});
     return true;
   }
 
+  // Short game and candle sound effects.
   function playTone(frequency, duration = 0.16, volume = 0.08, wave = 'sine') {
     if (!soundEnabled || !ensureAudio()) return;
     const start = audioContext.currentTime;
@@ -152,81 +157,109 @@
     envelope.connect(masterGain);
     oscillator.start(start);
     oscillator.stop(start + duration + 0.04);
-    activeOscillators.add(oscillator);
-    oscillator.addEventListener('ended', () => activeOscillators.delete(oscillator), { once:true });
   }
 
-  function currentTrackKey() {
+  const inBuilder = () => document.body.classList.contains('builder-view');
+  const occasionKey = () => {
     const occasion = window.BloomWishConfig?.occasion || 'birthday';
     return Object.prototype.hasOwnProperty.call(MUSIC_TRACKS, occasion) ? occasion : 'custom';
-  }
+  };
 
-  function playTuneStep() {
-    if (!soundEnabled || !ensureAudio()) return;
-    const key = currentTrackKey();
-    const track = MUSIC_TRACKS[key] || MUSIC_TRACKS.custom;
-    activeTrackKey = key;
-    const [frequency, duration] = track.notes[tuneIndex % track.notes.length];
-    playTone(frequency, duration * .94, track.volume, track.wave);
-
-    // Soft chord pads and low notes give each original loop a fuller, less toy-like sound.
-    if (track.harmony?.length && tuneIndex % 2 === 0) {
-      const chord = track.harmony[(Math.floor(tuneIndex / 2)) % track.harmony.length];
-      chord.forEach((note, index) => playTone(note, duration * 1.42, track.volume * (index ? .18 : .25), 'sine'));
+  // Which tune should be playing right now ('' for silence).
+  function wantedTune() {
+    const occasion = occasionKey();
+    let key = previewKey;
+    if (!key) {
+      if (inBuilder() || !soundEnabled) return '';
+      key = viewerChoice || window.BloomWishConfig?.music || 'occasion';
     }
-    if (track.bass?.length && tuneIndex % 4 === 0) {
-      const bass = track.bass[Math.floor(tuneIndex / 4) % track.bass.length];
-      playTone(bass, duration * 1.45, .014, 'triangle');
-    }
-
-    tuneIndex = (tuneIndex + 1) % track.notes.length;
-    tuneTimer = window.setTimeout(playTuneStep, duration * 1000 + track.gap);
+    return key === 'occasion' ? `occasion:${previewKey ? previewOccasion : occasion}` : key;
   }
 
   function stopTune() {
-    window.clearTimeout(tuneTimer);
-    tuneTimer = 0;
-    activeOscillators.forEach((oscillator) => {
-      try { oscillator.stop(); } catch (_) { /* already ended */ }
-    });
-    activeOscillators.clear();
+    if (!player) return;
+    const { gain } = player;
+    const now = audioContext.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + 0.18);
+    window.setTimeout(() => gain.disconnect(), 260);
+    player = null;
   }
+
+  // Schedule notes slightly ahead of time so the tempo stays steady.
+  function schedule() {
+    const id = wantedTune();
+    if (player && player.id !== id) stopTune();
+    if (!id || !audioContext || audioContext.state !== 'running') return;
+    if (!player) {
+      const [key, occasion] = id.split(':');
+      const tune = window.BloomTunes.compile(key, MUSIC_TRACKS[occasion] || MUSIC_TRACKS.custom);
+      const gain = audioContext.createGain();
+      gain.connect(bus.input);
+      player = { id, tune, gain, start: audioContext.currentTime + 0.06, index: 0 };
+    }
+    const horizon = audioContext.currentTime + 0.5;
+    for (;;) {
+      const note = player.tune.notes[player.index];
+      const when = player.start + note.at;
+      if (when > horizon) break;
+      if (when >= audioContext.currentTime - 0.05) window.BloomTunes.playNote(audioContext, player.gain, note, when);
+      player.index += 1;
+      if (player.index >= player.tune.notes.length) {
+        player.index = 0;
+        player.start += player.tune.length;
+      }
+    }
+  }
+  window.setInterval(schedule, 120);
 
   function updateSoundButton() {
-    const button = $('soundToggle');
-    if (!button) return;
-    const occasion = window.BloomWishConfig?.occasionInfo?.label || window.BloomWishConfig?.occasionLabel || 'celebration';
-    button.setAttribute('aria-pressed', String(soundEnabled));
-    button.setAttribute('aria-label', soundEnabled ? `Turn ${occasion} music off` : `Play ${occasion} music`);
-    $('soundLabel').textContent = soundEnabled ? 'Music on' : 'Sound off';
-    button.classList.toggle('is-on', soundEnabled);
-  }
-
-  function startOccasionMusic() {
-    if (!soundEnabled || !ensureAudio()) return;
-    stopTune();
-    tuneIndex = 0;
-    activeTrackKey = currentTrackKey();
-    playTuneStep();
+    const label = soundEnabled ? 'Mute' : 'Play music';
+    [$('soundToggle'), $('gameSound')].forEach((button) => {
+      if (!button) return;
+      button.setAttribute('aria-pressed', String(soundEnabled));
+      button.setAttribute('aria-label', soundEnabled ? 'Mute music and sounds' : 'Play music');
+      button.classList.toggle('is-on', soundEnabled);
+    });
+    if ($('soundLabel')) $('soundLabel').textContent = label;
+    if ($('gameSound')) $('gameSound').textContent = soundEnabled ? '♫ Mute' : '♫ Play music';
+    const select = $('musicSelect');
+    if (select) select.value = viewerChoice || window.BloomWishConfig?.music || 'occasion';
   }
 
   function setSoundEnabled(enabled) {
     soundEnabled = Boolean(enabled);
+    try { localStorage.setItem(MUTE_KEY, soundEnabled ? '0' : '1'); } catch (_) { /* storage is optional */ }
     updateSoundButton();
-    if (soundEnabled) startOccasionMusic();
-    else stopTune();
+    if (soundEnabled) ensureAudio();
+    schedule();
   }
 
-  // If a different wish is loaded while sound is on, change to its own soundtrack immediately.
-  window.addEventListener('bloomwish:personalized', () => {
+  // Browsers only allow sound after a tap or key press, so start on the first one.
+  function unlock(event) {
+    if (inBuilder() || !soundEnabled) return;
+    if (event.target?.closest?.('#soundToggle, #gameSound, #musicSelect')) return;
+    if (!ensureAudio()) return;
+    audioContext.resume().then(schedule).catch(() => {});
+  }
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach((type) => document.addEventListener(type, unlock, true));
+
+  function newWish() {
+    previewKey = '';
+    viewerChoice = '';
+    soundEnabled = !readMuted();
     updateSoundButton();
-    const nextTrack = currentTrackKey();
-    if (soundEnabled && nextTrack !== activeTrackKey) startOccasionMusic();
-  });
+    // If the visitor has already tapped (for example "Create"), start straight away.
+    if (soundEnabled && navigator.userActivation?.hasBeenActive && ensureAudio()) audioContext.resume().then(schedule).catch(() => {});
+    schedule();
+  }
+  window.addEventListener('bloomwish:personalized', newWish);
+  window.addEventListener('bloomwish:builder', () => { previewKey = ''; schedule(); });
 
   window.BirthdayAudio = {
     playSfx(kind = 'collect') {
-      if (!soundEnabled) return;
+      if (!soundEnabled || inBuilder()) return;
       const sounds = {
         candle: [784, .2, .045, 'sine'],
         jump: [440, .11, .035, 'triangle'],
@@ -240,18 +273,28 @@
       playTone(frequency, duration, volume, wave);
       if (kind === 'collect') window.setTimeout(() => playTone(frequency * 1.25, .12, .025, 'sine'), 65);
       if (kind === 'win') window.setTimeout(() => playTone(1318.5, .5, .055, 'sine'), 130);
-    }
+    },
+    // Builder preview: play one tune, or stop it when key is empty.
+    preview(key, occasion) {
+      previewKey = key || '';
+      previewOccasion = Object.prototype.hasOwnProperty.call(MUSIC_TRACKS, occasion) ? occasion : 'custom';
+      if (previewKey && ensureAudio()) audioContext.resume().then(schedule).catch(() => {});
+      schedule();
+    },
+    getState: () => ({ enabled: soundEnabled, context: audioContext?.state || 'none', playing: player?.id || '' })
   };
 
   $('soundToggle').addEventListener('click', () => setSoundEnabled(!soundEnabled));
+  $('gameSound')?.addEventListener('click', () => setSoundEnabled(!soundEnabled));
+  $('musicSelect')?.addEventListener('change', (event) => {
+    viewerChoice = event.target.value;
+    setSoundEnabled(true);
+  });
   updateSoundButton();
   document.addEventListener('visibilitychange', () => {
     if (!audioContext) return;
-    if (document.hidden) {
-      audioContext.suspend();
-    } else if (soundEnabled) {
-      audioContext.resume();
-    }
+    if (document.hidden) audioContext.suspend();
+    else if (soundEnabled || previewKey) audioContext.resume();
   });
 
   // Birthday card opening and candle interactions.

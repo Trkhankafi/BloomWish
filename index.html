@@ -13,7 +13,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:wght@500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./motion.css">
+  <script src="./js/flowers.js" defer></script>
   <script src="./js/wish-maker.js" defer></script>
+  <script src="./js/music.js" defer></script>
   <script src="./js/main.js" defer></script>
   <script src="./js/game-art.js" defer></script>
   <script src="./js/game.js" defer></script>
@@ -103,6 +105,17 @@
             </div>
           </section>
 
+          <section class="builder-option-section" aria-labelledby="musicHeading">
+            <div class="builder-flower-heading builder-option-heading"><div><span class="builder-step">06 / MUSIC</span><h2 id="musicHeading">Pick their tune.</h2></div><span class="flower-choice-note">Tap to listen.</span></div>
+            <div class="music-choice-grid" id="musicChoices" role="group" aria-label="Choose the music">
+              <button class="music-choice is-selected" type="button" data-music="occasion" aria-pressed="true"><i aria-hidden="true">▶</i><b>Occasion tune</b><small>Matches the celebration</small></button>
+              <button class="music-choice" type="button" data-music="hearth" aria-pressed="false"><i aria-hidden="true">▶</i><b>Warm Hearth</b><small>Soft, slow piano</small></button>
+              <button class="music-choice" type="button" data-music="musicbox" aria-pressed="false"><i aria-hidden="true">▶</i><b>Music Box</b><small>Sweet waltz</small></button>
+              <button class="music-choice" type="button" data-music="guitar" aria-pressed="false"><i aria-hidden="true">▶</i><b>Evening Strings</b><small>Gentle plucked</small></button>
+              <button class="music-choice" type="button" data-music="lullaby" aria-pressed="false"><i aria-hidden="true">▶</i><b>Moonlit Lullaby</b><small>Very calm</small></button>
+            </div>
+          </section>
+
           <button class="builder-create-button" type="submit">Create my special-day website <span>↗</span></button>
           <p class="builder-privacy"><span>✦</span> Free to use. No account, payment, database or sign-up. Your details are placed in the share link, not stored on a server.</p>
           <p class="builder-status" id="builderStatus" role="status" aria-live="polite"></p>
@@ -129,6 +142,12 @@
       <footer class="builder-footer"><span>✿ BLOOMWISH</span><span>A FREE, OPEN-SOURCE CELEBRATION TEMPLATE</span><span>MADE TO MAKE SOMEONE SMILE</span></footer>
     </div>
   </section>
+  <div class="music-dock" id="musicDock">
+    <button class="sound-toggle is-on" id="soundToggle" type="button" aria-pressed="true" aria-label="Mute music and sounds"><span class="sound-icon" aria-hidden="true">♫</span><span id="soundLabel">Mute</span></button>
+    <select id="musicSelect" aria-label="Choose the music">
+      <option value="occasion">Occasion tune</option><option value="hearth">Warm Hearth</option><option value="musicbox">Music Box</option><option value="guitar">Evening Strings</option><option value="lullaby">Moonlit Lullaby</option>
+    </select>
+  </div>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"><span></span></div>
   <canvas id="ambientFx" aria-hidden="true"></canvas>
   <div class="site-atmosphere" aria-hidden="true">
@@ -148,9 +167,6 @@
       <a href="#create" id="makeYourOwnButton">Make your own</a>
     </nav>
     <button class="sound-toggle share-toggle" id="shareWishButton" type="button" aria-label="Share this birthday wish">↗ <span>Share wish</span></button>
-    <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false" aria-label="Turn sound on">
-      <span class="sound-icon" aria-hidden="true">♫</span><span id="soundLabel">Sound off</span>
-    </button>
   </header>
 
   <main id="top">
@@ -394,6 +410,7 @@
       </div>
       <div class="game-viewport">
         <div class="game-zone-label" id="zoneLabel">SUNRISE MEADOW</div>
+        <button class="game-sound" id="gameSound" type="button">♫ Mute</button>
         <div class="game-power-status" id="powerStatus" aria-live="polite"></div>
         <div class="game-toast" id="gameToast" aria-live="polite" aria-atomic="true"></div>
         <canvas id="gameCanvas" aria-label="Sunflower World Run, a 3D third-person runner. Collect 20 sun tokens, switch lanes, jump over logs and stumps, slide beneath low gates, avoid crates and ice walls, and collect shield and magnet power-ups. Use arrow keys, Space to jump, Down to slide, or swipe on mobile."></canvas>

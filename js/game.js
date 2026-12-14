@@ -17,7 +17,7 @@
   const canvas = $('gameCanvas');
   if (!modal || !canvas) return;
   const art = window.BloomArt;
-  if (!art) return;
+  if (!art || !window.BloomFlowers) return;
 
   const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
   if (!ctx) return;
@@ -38,14 +38,20 @@
   const MILESTONE_GAP = 50;
   const GRAVITY = 2250;
   const JUMP_BUFFER = .14; // a jump pressed just before landing still counts
-  const FACTS = [
-    'A sunflower head is made of hundreds of tiny flowers packed together.',
-    'Young sunflowers can follow the sun across the sky as they grow.',
-    'Sunflower seeds form beautiful spirals that often follow Fibonacci patterns.',
-    'Sunflowers belong to the daisy family, alongside daisies and marigolds.',
-    'A sunflower seed is technically a small fruit called an achene.',
-    'Sunflowers are native to North America and have been grown for thousands of years.'
-  ];
+  const FACTS = {
+    sunflower: [
+      'A sunflower head is made of hundreds of tiny flowers packed together.',
+      'Young sunflowers can follow the sun across the sky as they grow.',
+      'A sunflower seed is technically a small fruit called an achene.'
+    ],
+    rose: ['Roses belong to the same plant family as apples and strawberries.', 'Rose hips, the fruit of the rose, are rich in vitamin C.'],
+    tulip: ['Tulips grow from bulbs.', 'Cut tulips can keep growing in the vase.'],
+    lily: ['True lilies grow from scaly bulbs.', 'True lilies are very poisonous to cats, so keep them apart.'],
+    lavender: ['Lavender belongs to the mint family.', 'Bees are very fond of lavender.'],
+    daisy: ['A daisy head is made of many tiny flowers.', 'The name daisy comes from “day’s eye”.'],
+    cherry: ['In Japan, the custom of enjoying cherry blossoms is called hanami.', 'Cherry trees belong to the rose family.'],
+    hydrangea: ['In some hydrangeas, soil acidity can change the flowers from blue to pink.', 'A hydrangea head is a cluster of many small flowers.']
+  };
 
   const biomes = [
     {
@@ -89,7 +95,7 @@
     state.best = Math.max(
       Number(localStorage.getItem(bestStorageKey()) || 0)
     );
-    state.factIndex = Number(localStorage.getItem('sunrun-fact') || 0) % FACTS.length;
+    state.factIndex = Number(localStorage.getItem('sunrun-fact') || 0) || 0;
   } catch (_) { /* private browsing can disable local storage */ }
 
   // Re-label the existing game shell to match the original game. No other
@@ -247,7 +253,7 @@
       : milestone === 100
         ? 'One hundred little seeds, a whole field full of happiness. Keep going; there are many more beautiful moments ahead.'
         : `Another beautiful milestone reached! You are filling this little world with sunshine, one seed at a time.`;
-    overlay.querySelector('.seed-milestone-flower').textContent = window.BloomWishConfig?.theme?.glyph || '✿';
+    overlay.querySelector('.seed-milestone-flower').innerHTML = `<span class="flower-icon">${window.BloomFlowers.svg(flowerKey())}</span>`;
     overlay.querySelector('.seed-milestone-kicker').textContent = `MEADOW MILESTONE · ${milestone.toLocaleString()} SEEDS`;
     overlay.querySelector('.seed-milestone-title').textContent = title;
     overlay.querySelector('.seed-milestone-message').textContent = message;
@@ -506,7 +512,7 @@
     const points = (seed.golden ? 300 : 100) * Math.max(1, state.combo);
     state.score += points;
     addParticle(seed.x, seed.y, seed.golden ? '#fff0a0' : '#ffd85b', seed.golden ? 'star' : 'spark', seed.golden ? 18 : 10);
-    showToast(seed.golden ? 'Golden sunflower! +3 seeds' : state.combo >= 3 ? `${state.combo}× sunshine streak!` : '+1 sunflower seed', seed.golden ? '✧' : '✦');
+    showToast(seed.golden ? 'Golden seed! +3' : state.combo >= 3 ? `${state.combo}× sunshine streak!` : '+1 seed', seed.golden ? '✧' : '✦');
     playSfx('collect');
     checkSeedMilestones();
   }
@@ -571,15 +577,16 @@
         localStorage.setItem(bestStorageKey(), String(state.best));
       } catch (_) { /* storage is optional */ }
     }
-    const fact = FACTS[state.factIndex % FACTS.length];
-    state.factIndex = (state.factIndex + 1) % FACTS.length;
+    const facts = FACTS[flowerKey()] || FACTS.sunflower;
+    const fact = facts[state.factIndex % facts.length];
+    state.factIndex += 1;
     try { localStorage.setItem('sunrun-fact', String(state.factIndex)); } catch (_) {}
-    $('resultFact').textContent = `🌻 Did you know? ${fact}`;
+    $('resultFact').textContent = `✿ Did you know? ${fact}`;
     $('resultKicker').textContent = 'THE MEADOW WILL BE HERE';
     $('resultTitle').innerHTML = 'Ready for <em>another run?</em>';
     $('resultMessage').textContent = state.lastMilestone > 0
-      ? `You gathered ${state.seeds.toLocaleString()} sunflower seeds and celebrated the ${state.lastMilestone.toLocaleString()}-seed milestone. Rest up and come back for the next celebration at ${state.nextMilestone.toLocaleString()}.`
-      : `You gathered ${state.seeds.toLocaleString()} sunflower seeds. Your first meadow celebration is waiting at 20 seeds — give the trail another try!`;
+      ? `You gathered ${state.seeds.toLocaleString()} seeds and celebrated the ${state.lastMilestone.toLocaleString()}-seed milestone. Rest up and come back for the next celebration at ${state.nextMilestone.toLocaleString()}.`
+      : `You gathered ${state.seeds.toLocaleString()} seeds. Your first meadow celebration is waiting at 20 seeds — give the trail another try!`;
     $('resultSeeds').textContent = `${state.seeds.toLocaleString()} total`;
     $('resultScore').textContent = state.score.toLocaleString();
     $('resultBest').textContent = state.best.toLocaleString();
@@ -780,43 +787,32 @@
     ctx.restore();
   }
 
-  const FLOWER_PALETTES = {
-    sunflower:['#fff0a0','#ffc52e','#e58d18'], rose:['#ffdce5','#e887a2','#a94465'], tulip:['#ffd5c5','#ee927b','#b95245'], lily:['#fffdf0','#eadcb1','#c5a76d'], lavender:['#e9dfff','#bba4e5','#8066b5'], daisy:['#fffef0','#f5e28a','#d2b648'], cherry:['#fff0f5','#f5b6ce','#d77d9f'], hydrangea:['#e8f3ff','#a9c9ed','#668fc4']
-  };
+  // The character's head is the chosen flower, with the face drawn on top.
+  function flowerKey() {
+    return document.documentElement.dataset.flower || 'sunflower';
+  }
+
   function drawFlowerFace(x, y, size, mood) {
-    const flowerPalette = FLOWER_PALETTES[document.documentElement.dataset.flower] || FLOWER_PALETTES.sunflower;
-    ctx.save(); ctx.translate(x, y);
-    const n = 16;
-    // Two petal rings, each with a soft highlight and a slightly varied length.
-    for (let layer = 0; layer < 2; layer++) {
-      for (let i = 0; i < n; i++) {
-        const a = (i + layer * .5) * Math.PI * 2 / n;
-        const wobble = 1 + .035 * Math.sin(state.elapsed * 5 + i * 1.7);
-        const len = size * (layer ? .91 : .78) * wobble;
-        const width = size * (layer ? .19 : .22);
-        ctx.save(); ctx.rotate(a);
-        const petal = ctx.createLinearGradient(0, -size * .22, 0, -len);
-        petal.addColorStop(0, layer ? flowerPalette[0] : flowerPalette[1]);
-        petal.addColorStop(.52, layer ? flowerPalette[1] : flowerPalette[2]);
-        petal.addColorStop(1, layer ? flowerPalette[2] : flowerPalette[2]);
-        ctx.fillStyle = petal;
-        ctx.beginPath(); ctx.moveTo(0, -size * .28);
-        ctx.bezierCurveTo(width * 1.45, -size * .45, width * 1.05, -len * .78, 0, -len);
-        ctx.bezierCurveTo(-width * 1.05, -len * .78, -width * 1.45, -size * .45, 0, -size * .28);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,237,155,.28)'; ctx.lineWidth = 1; ctx.stroke();
-        ctx.restore();
-      }
+    const key = flowerKey();
+    const head = window.BloomFlowers.raster(key);
+    const face = window.BloomFlowers.face(key);
+    const w = size * 2.05;
+    ctx.save();
+    ctx.translate(x, y);
+    if (head) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(40,24,6,.35)'; ctx.shadowBlur = 9; ctx.shadowOffsetX = -4; ctx.shadowOffsetY = 4;
+      const sway = 1 + .02 * Math.sin(state.elapsed * 5);
+      ctx.drawImage(head, -w / 2 * sway, -w / 2, w * sway, w);
+      ctx.restore();
     }
-    const r = size * .47;
-    const core = ctx.createRadialGradient(-r * .3, -r * .34, r * .08, 0, 0, r);
-    core.addColorStop(0, '#a86a2a'); core.addColorStop(.55, '#70421e'); core.addColorStop(1, '#3f260f');
-    ctx.fillStyle = core; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-    // Seed spiral on the flower's centre.
-    ctx.fillStyle = 'rgba(238,183,100,.56)';
-    for (let i = 0; i < 52; i++) {
-      const a = i * 2.39996, rr = r * Math.sqrt(i / 52) * .88;
-      ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, Math.max(1, r * .035), 0, Math.PI * 2); ctx.fill();
+    ctx.translate((face.x - 100) / 200 * w, (face.y - 100) / 200 * w);
+    const r = face.r / 200 * w;
+    if (face.disc) {
+      const soft = ctx.createRadialGradient(0, 0, r * .6, 0, 0, r * 1.08);
+      soft.addColorStop(0, face.disc); soft.addColorStop(.8, face.disc); soft.addColorStop(1, `${face.disc}00`);
+      ctx.fillStyle = soft;
+      ctx.beginPath(); ctx.arc(0, 0, r * 1.08, 0, Math.PI * 2); ctx.fill();
     }
     const ex = r * .34, ey = -r * .08;
     ctx.fillStyle = 'rgba(255,112,130,.55)';
@@ -941,14 +937,8 @@
     aura.addColorStop(0, 'rgba(255,252,225,.6)'); aura.addColorStop(1, 'rgba(255,245,190,0)');
     ctx.fillStyle = aura;
     ctx.beginPath(); ctx.arc(head[0], head[1], headSize * 1.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = (FLOWER_PALETTES[document.documentElement.dataset.flower] || FLOWER_PALETTES.sunflower)[2];
-    ctx.beginPath(); ctx.arc(head[0], head[1], headSize * .6, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     drawFlowerFace(head[0], head[1], headSize, mood);
-    // Warm rim light on the sunny side of the flower.
-    ctx.strokeStyle = 'rgba(255,250,214,.55)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(head[0], head[1], headSize * .46, -1.45, .15); ctx.stroke();
-
     drawArm(shoulder[0], shoulder[1], frontArm, true);
 
     if (state.shield > 0) {
@@ -1104,6 +1094,9 @@
     prepareGameCopy();
     updateHud();
   });
+  window.BloomFlowers.onReady(() => { if (state.phase !== 'playing') render(); });
+  window.addEventListener('bloomwish:personalized', () => window.BloomFlowers.raster(flowerKey()));
+  window.BloomFlowers.raster(flowerKey());
   prepareGameCopy();
   resize();
   render();
