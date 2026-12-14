@@ -189,6 +189,12 @@
     const wish = { v:3, to, from, message, flower, occasion, customOccasion, palette, font };
     // Only saved when changed, so older links keep opening with the occasion tune.
     if (MUSIC.includes(raw.music) && raw.music !== 'occasion') wish.music = raw.music;
+    // Optional YouTube song: an 11-character video ID and a start time in seconds.
+    if (typeof raw.yt === 'string' && /^[A-Za-z0-9_-]{11}$/.test(raw.yt)) {
+      wish.yt = raw.yt;
+      const start = Math.floor(Number(raw.ytStart) || 0);
+      if (start > 0) wish.ytStart = Math.min(start, 36000);
+    }
     return wish;
   }
 
@@ -419,6 +425,42 @@
   let selectedMusic = 'occasion';
   let previewingMusic = '';
 
+  // YouTube song chosen in the builder (optional).
+  let builderSong = null;
+  let builderSongPlayer = null;
+  function songFields() {
+    return builderSong ? { yt:builderSong.id, ytStart:builderSong.start || 0 } : {};
+  }
+  function setBuilderSong(song) {
+    const same = song && builderSong && song.id === builderSong.id && song.start === builderSong.start;
+    builderSong = song;
+    const preview = $('#ytFieldPreview');
+    const status = $('#ytFieldStatus');
+    const input = $('#wishYoutube');
+    const text = input?.value.trim() || '';
+    if (status) {
+      status.classList.toggle('is-error', Boolean(text && !song));
+      status.textContent = song ? 'This song will play first. They can still switch to the tunes above.'
+        : text ? 'That does not look like a YouTube video link. Try copying it again from YouTube’s Share button.'
+        : 'Their song plays first, in a small player. They can still switch to the tunes above.';
+    }
+    if (preview) preview.hidden = !song;
+    if (same) return;
+    builderSongPlayer?.destroy();
+    builderSongPlayer = null;
+    if (song && window.BloomYouTube && $('#ytBuilderFrame')) {
+      builderSongPlayer = window.BloomYouTube.create($('#ytBuilderFrame'), song, {
+        userPlay() { // stop a tune preview when they test the song
+          if (previewingMusic) { setMusicChoice(selectedMusic, false); window.BirthdayAudio?.preview(''); }
+        },
+        error() {
+          if (status) { status.classList.add('is-error'); status.textContent = 'YouTube would not load this video here. The link is still saved; if it cannot play for them, the tune above plays instead.'; }
+        }
+      });
+    }
+    updateBuilderPreview();
+  }
+
   function setMusicChoice(key, play) {
     selectedMusic = MUSIC.includes(key) ? key : 'occasion';
     previewingMusic = play ? selectedMusic : '';
@@ -442,7 +484,8 @@
       customOccasion:$('#customOccasion')?.value.trim() || '',
       palette:selectedPalette,
       font:selectedFont,
-      music:selectedMusic
+      music:selectedMusic,
+      ...songFields()
     };
   }
 
@@ -493,7 +536,7 @@
       };
       const desc = musicDescriptions[wish.occasion] || musicDescriptions.custom;
       const copy = $('small', musicNote);
-      if (copy) copy.textContent = selectedMusic === 'occasion' ? desc : `${window.BloomTunes?.label(selectedMusic) || 'Your chosen tune'} will play when they tap the page.`;
+      if (copy) copy.textContent = builderSong ? 'Your YouTube song plays first, in a small player they can see.' : selectedMusic === 'occasion' ? desc : `${window.BloomTunes?.label(selectedMusic) || 'Your chosen tune'} will play when they tap the page.`;
     }
     const count = $('#messageCount');
     if (count) count.textContent = String($('#wishMessage')?.value.length || 0);
@@ -603,11 +646,18 @@
       button.addEventListener('click', () => {
         const key = button.dataset.music;
         setMusicChoice(key, previewingMusic !== key); // tap again to stop
+        if (previewingMusic) builderSongPlayer?.pause();
         updateBuilderPreview();
         window.BirthdayAudio?.preview(previewingMusic, $('#wishOccasion')?.value);
       });
     });
 
+    let songTimer = 0;
+    $('#wishYoutube')?.addEventListener('input', event => {
+      window.clearTimeout(songTimer);
+      songTimer = window.setTimeout(() => setBuilderSong(window.BloomYouTube?.parse(event.target.value) || null), 350);
+    });
+    $('#ytRemove')?.addEventListener('click', () => { const input = $('#wishYoutube'); if (input) input.value = ''; setBuilderSong(null); input?.focus(); });
     ['#wishTo','#wishFrom','#wishMessage','#customOccasion'].forEach(selector => $(selector)?.addEventListener('input', updateBuilderPreview));
     $('#wishOccasion')?.addEventListener('change', () => { suggestedQuoteIndex = 0; updateBuilderPreview(); if (previewingMusic) window.BirthdayAudio?.preview(previewingMusic, $('#wishOccasion').value); });
     $('#nextSuggestedQuote')?.addEventListener('click', () => { suggestedQuoteIndex += 1; updateSuggestedQuote(); });
@@ -627,6 +677,7 @@
         return;
       }
       const url = shareUrl(wish);
+      builderSongPlayer?.pause();
       history.pushState({ bloomWish:true }, '', url);
       showWishPage(wish);
       const copied = await copyText(url);
@@ -641,6 +692,7 @@
       selectedPalette = 'auto';
       selectedFont = 'editorial';
       selectedMusic = 'occasion';
+      setBuilderSong(null);
       flowerButtons.forEach(item => { const active = item.dataset.flower === 'sunflower'; item.classList.toggle('is-selected', active); item.setAttribute('aria-pressed', String(active)); });
       paletteButtons.forEach(item => { const active = item.dataset.palette === 'auto'; item.classList.toggle('is-selected', active); item.setAttribute('aria-pressed', String(active)); });
       fontButtons.forEach(item => { const active = item.dataset.font === 'editorial'; item.classList.toggle('is-selected', active); item.setAttribute('aria-pressed', String(active)); });

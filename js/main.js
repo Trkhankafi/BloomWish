@@ -165,15 +165,38 @@
     return Object.prototype.hasOwnProperty.call(MUSIC_TRACKS, occasion) ? occasion : 'custom';
   };
 
+  // Optional YouTube song chosen by the creator.
+  let song = null;          // player control from BloomYouTube
+  let songFailed = false;
+  let songWanted = false;
+  let unlocked = false;     // the viewer has tapped, so sound may start
+  const gameOpen = () => document.body.classList.contains('modal-open');
+  const hasSong = () => Boolean(window.BloomWishConfig?.yt) && !songFailed;
+  const builtInChoice = () => window.BloomWishConfig?.music || 'occasion';
+  const choice = () => {
+    if (viewerChoice === 'youtube') return hasSong() ? 'youtube' : builtInChoice();
+    return viewerChoice || (hasSong() ? 'youtube' : builtInChoice());
+  };
+
   // Which tune should be playing right now ('' for silence).
   function wantedTune() {
     const occasion = occasionKey();
     let key = previewKey;
     if (!key) {
       if (inBuilder() || !soundEnabled) return '';
-      key = viewerChoice || window.BloomWishConfig?.music || 'occasion';
+      key = choice();
+      // The song player is hidden behind the game, so the game uses the built-in tune.
+      if (key === 'youtube') { if (!gameOpen()) return ''; key = builtInChoice(); }
     }
     return key === 'occasion' ? `occasion:${previewKey ? previewOccasion : occasion}` : key;
+  }
+
+  function syncSong() {
+    if (!song) return;
+    const want = unlocked && soundEnabled && !inBuilder() && !previewKey && !gameOpen() && choice() === 'youtube';
+    if (want === songWanted) return;
+    songWanted = want;
+    if (want) song.play(); else song.pause();
   }
 
   function stopTune() {
@@ -189,6 +212,7 @@
 
   // Schedule notes slightly ahead of time so the tempo stays steady.
   function schedule() {
+    syncSong();
     const id = wantedTune();
     if (player && player.id !== id) stopTune();
     if (!id || !audioContext || audioContext.state !== 'running') return;
@@ -225,11 +249,82 @@
     if ($('soundLabel')) $('soundLabel').textContent = label;
     if ($('gameSound')) $('gameSound').textContent = soundEnabled ? '♫ Mute' : '♫ Play music';
     const select = $('musicSelect');
-    if (select) select.value = viewerChoice || window.BloomWishConfig?.music || 'occasion';
+    if (select) select.value = choice();
+    updateSongCard();
+  }
+
+  // Song card: shown while their YouTube song is the choice; a small chip brings it back.
+  function updateSongCard() {
+    const card = $('ytCard');
+    const chip = $('ytChip');
+    if (!card || !chip) return;
+    const showSong = Boolean(song) && !inBuilder() && !songFailed;
+    card.hidden = !showSong || choice() !== 'youtube';
+    chip.hidden = !showSong || choice() === 'youtube';
+  }
+
+  function songHint(text) {
+    const hint = $('ytHint');
+    if (!hint) return;
+    hint.textContent = text || '';
+    hint.hidden = !text;
+  }
+
+  function setupSong() {
+    const config = window.BloomWishConfig || {};
+    const select = $('musicSelect');
+    const option = select?.querySelector('option[value="youtube"]');
+    if (song && song.id !== config.yt) { song.destroy(); song = null; }
+    songFailed = false;
+    songWanted = false;
+    songHint('');
+    if (!config.yt || !window.BloomYouTube) {
+      option?.remove();
+      updateSongCard();
+      return;
+    }
+    const from = config.from || 'someone special';
+    if (select && !option) select.insertAdjacentHTML('afterbegin', '<option value="youtube"></option>');
+    select.querySelector('option[value="youtube"]').textContent = `${from}'s song`;
+    $('ytBy').textContent = `A SONG FROM ${from.toUpperCase()}`;
+    $('ytTitle').textContent = 'Loading the song…';
+    $('ytChipLabel').textContent = `Play ${from}'s song`;
+    if (!song) {
+      song = window.BloomYouTube.create($('ytFrame'), { id: config.yt, start: config.ytStart || 0 }, {
+        ready(title) { $('ytTitle').textContent = title || `${from}'s song`; },
+        userPlay() { // they pressed play inside the YouTube player
+          unlocked = true;
+          viewerChoice = 'youtube';
+          songWanted = true;
+          if (!soundEnabled) setSoundEnabled(true); else { updateSoundButton(); schedule(); }
+          songHint('');
+        },
+        userPause() { songWanted = false; setSoundEnabled(false); },
+        blocked() { songHint('Tap ▶ in the player to start the song.'); },
+        error() {
+          songFailed = true;
+          songWanted = false;
+          option?.remove();
+          select?.querySelector('option[value="youtube"]')?.remove();
+          updateSoundButton();
+          schedule();
+          toastSong();
+        }
+      });
+    }
+    updateSoundButton();
+  }
+  function toastSong() {
+    const toast = $('bloomwishToast');
+    if (!toast || inBuilder()) return;
+    toast.textContent = 'The YouTube song can’t play here, so a built-in tune is playing instead.';
+    toast.classList.add('is-visible');
+    window.setTimeout(() => toast.classList.remove('is-visible'), 4200);
   }
 
   function setSoundEnabled(enabled) {
     soundEnabled = Boolean(enabled);
+    if (soundEnabled) unlocked = true; // only ever called from a tap
     try { localStorage.setItem(MUTE_KEY, soundEnabled ? '0' : '1'); } catch (_) { /* storage is optional */ }
     updateSoundButton();
     if (soundEnabled) ensureAudio();
@@ -239,7 +334,9 @@
   // Browsers only allow sound after a tap or key press, so start on the first one.
   function unlock(event) {
     if (inBuilder() || !soundEnabled) return;
-    if (event.target?.closest?.('#soundToggle, #gameSound, #musicSelect')) return;
+    if (event.target?.closest?.('#soundToggle, #gameSound, #musicSelect, #ytMin, #ytChip')) return;
+    unlocked = true;
+    syncSong(); // inside the tap, so the browser lets the song start
     if (!ensureAudio()) return;
     audioContext.resume().then(schedule).catch(() => {});
   }
@@ -249,13 +346,15 @@
     previewKey = '';
     viewerChoice = '';
     soundEnabled = !readMuted();
+    setupSong();
     updateSoundButton();
     // If the visitor has already tapped (for example "Create"), start straight away.
-    if (soundEnabled && navigator.userActivation?.hasBeenActive && ensureAudio()) audioContext.resume().then(schedule).catch(() => {});
+    if (navigator.userActivation?.hasBeenActive) unlocked = true;
+    if (soundEnabled && unlocked && ensureAudio()) audioContext.resume().then(schedule).catch(() => {});
     schedule();
   }
   window.addEventListener('bloomwish:personalized', newWish);
-  window.addEventListener('bloomwish:builder', () => { previewKey = ''; schedule(); });
+  window.addEventListener('bloomwish:builder', () => { previewKey = ''; schedule(); updateSongCard(); });
 
   window.BirthdayAudio = {
     playSfx(kind = 'collect') {
@@ -281,7 +380,7 @@
       if (previewKey && ensureAudio()) audioContext.resume().then(schedule).catch(() => {});
       schedule();
     },
-    getState: () => ({ enabled: soundEnabled, context: audioContext?.state || 'none', playing: player?.id || '' })
+    getState: () => ({ enabled: soundEnabled, context: audioContext?.state || 'none', playing: song?.playing ? 'youtube' : player?.id || '', choice: choice() })
   };
 
   $('soundToggle').addEventListener('click', () => setSoundEnabled(!soundEnabled));
@@ -290,6 +389,9 @@
     viewerChoice = event.target.value;
     setSoundEnabled(true);
   });
+  // Hiding the song player pauses the song (YouTube players must stay visible) and plays a built-in tune.
+  $('ytMin')?.addEventListener('click', () => { viewerChoice = builtInChoice(); setSoundEnabled(true); });
+  $('ytChip')?.addEventListener('click', () => { viewerChoice = 'youtube'; setSoundEnabled(true); });
   updateSoundButton();
   document.addEventListener('visibilitychange', () => {
     if (!audioContext) return;

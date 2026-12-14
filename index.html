@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#173c2a">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#07090a">
+  <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="description" content="Create a free, personalized celebration website for birthdays, anniversaries and other special days. Choose an occasion and favourite flower, write a message and share a beautiful experience.">
   <title>BloomWish — Special Days in Bloom</title>
@@ -13,13 +13,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:wght@500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./motion.css">
+  <link rel="stylesheet" href="./redesign.css">
   <script src="./js/flowers.js" defer></script>
+  <script src="./js/youtube.js" defer></script>
   <script src="./js/wish-maker.js" defer></script>
   <script src="./js/music.js" defer></script>
   <script src="./js/main.js" defer></script>
   <script src="./js/game-art.js" defer></script>
   <script src="./js/game.js" defer></script>
   <script src="./js/motion.js" defer></script>
+  <script src="./js/scroll-fx.js" defer></script>
 </head>
 <body class="builder-view">
   <section class="wish-builder" id="wishBuilder" aria-labelledby="builderTitle">
@@ -114,6 +117,14 @@
               <button class="music-choice" type="button" data-music="guitar" aria-pressed="false"><i aria-hidden="true">▶</i><b>Evening Strings</b><small>Gentle plucked</small></button>
               <button class="music-choice" type="button" data-music="lullaby" aria-pressed="false"><i aria-hidden="true">▶</i><b>Moonlit Lullaby</b><small>Very calm</small></button>
             </div>
+            <div class="yt-field">
+              <label class="builder-field"><span>Or a song from YouTube <i>optional</i></span><input id="wishYoutube" name="youtube" type="url" inputmode="url" placeholder="Paste a YouTube link, e.g. youtu.be/…" autocomplete="off" spellcheck="false"></label>
+              <p class="yt-field-status" id="ytFieldStatus">Their song plays first, in a small player. They can still switch to the tunes above.</p>
+              <div class="yt-field-preview" id="ytFieldPreview" hidden>
+                <div class="yt-frame" id="ytBuilderFrame"></div>
+                <div class="yt-field-actions"><b>Song added ✓</b><small>Press play in the player to check it. Some videos don't allow playing on other sites; then the tune above plays instead.</small><button type="button" id="ytRemove">Remove song</button></div>
+              </div>
+            </div>
           </section>
 
           <button class="builder-create-button" type="submit">Create my special-day website <span>↗</span></button>
@@ -148,6 +159,16 @@
       <option value="occasion">Occasion tune</option><option value="hearth">Warm Hearth</option><option value="musicbox">Music Box</option><option value="guitar">Evening Strings</option><option value="lullaby">Moonlit Lullaby</option>
     </select>
   </div>
+  <aside class="yt-card" id="ytCard" hidden aria-label="Song player">
+    <div class="yt-card-head">
+      <span class="yt-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div class="yt-card-title"><small id="ytBy">A SONG FROM SOMEONE SPECIAL</small><b id="ytTitle">Their song</b></div>
+      <button class="yt-card-min" id="ytMin" type="button" aria-label="Hide the song player and play the built-in tune">–</button>
+    </div>
+    <div class="yt-frame" id="ytFrame"></div>
+    <p class="yt-hint" id="ytHint" hidden></p>
+  </aside>
+  <button class="yt-chip" id="ytChip" type="button" hidden><span aria-hidden="true">♫</span> <span id="ytChipLabel">Play their song</span></button>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"><span></span></div>
   <canvas id="ambientFx" aria-hidden="true"></canvas>
   <div class="site-atmosphere" aria-hidden="true">
@@ -170,7 +191,8 @@
   </header>
 
   <main id="top">
-    <section class="hero-section" aria-labelledby="heroTitle">
+    <section class="hero-section" aria-labelledby="heroTitle" data-pin>
+      <div class="hero-pin">
       <div class="hero-sky" aria-hidden="true">
         <div class="hero-sun"></div>
         <div class="hero-cloud cloud-one"></div>
@@ -229,6 +251,22 @@
       </div>
       <a class="scroll-cue" href="#moments"><span class="scroll-mouse"></span><span>SCROLL TO DISCOVER</span></a>
       <div class="hero-index" aria-hidden="true"><span>01</span><i></i><span>03</span></div>
+      </div>
+    </section>
+
+    <section class="statement-section" data-pin aria-label="A note before you begin">
+      <div class="statement-pin">
+        <span class="statement-kicker">BEFORE YOU BEGIN</span>
+        <p class="statement-text" id="statementText">This is not just a message. It is a little world, made only for you. Every detail is here to make you smile.</p>
+      </div>
+    </section>
+
+    <section class="stats-section" aria-label="What is waiting inside">
+      <div class="stats-grid page-width">
+        <div class="stat rv"><b class="stat-num" data-count="1">1</b><span class="stat-unit">letter</span><p>Written only for you.</p></div>
+        <div class="stat rv"><b class="stat-num" data-count="20">20</b><span class="stat-unit">seeds</span><p id="statSeeds">Waiting in the flower field.</p></div>
+        <div class="stat rv"><b class="stat-num stat-inf">∞</b><span class="stat-unit">smiles</span><p>That is the whole plan.</p></div>
+      </div>
     </section>
 
     <section class="moments-section section-pad" id="moments" aria-labelledby="momentsTitle">
@@ -278,7 +316,7 @@
           <div class="card-instruction"><span class="instruction-icon">✧</span><span>The candles are waiting for you.</span></div>
         </div>
 
-        <div class="card-stage">
+        <div class="card-stage" data-view>
           <div class="card-halo" aria-hidden="true"></div>
           <div class="birthday-card" id="birthdayCard">
             <div class="card-inside">
@@ -351,7 +389,7 @@
           <button class="button button-gold adventure-launch" id="launchGame" type="button">Enter the sunflower world <span>→</span></button>
           <div class="control-hint">KEYBOARD: ← → MOVE · SPACE JUMP · ↓ SLIDE</div>
         </div>
-        <div class="adventure-preview" aria-hidden="true">
+        <div class="adventure-preview" aria-hidden="true" data-view>
           <div class="preview-frame">
             <div class="preview-sky"></div>
             <div class="preview-sun"></div>
