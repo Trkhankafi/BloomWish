@@ -1,26 +1,7 @@
 'use strict';
 // Checks that YouTube links are read correctly and saved safely in wish links.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-const { URL } = require('node:url');
-const { TextEncoder, TextDecoder } = require('node:util');
-
-const window = { addEventListener() {}, dispatchEvent() {} };
-const document = {
-  documentElement: { dataset: {}, style: { setProperty() {} } },
-  body: { classList: { add() {}, remove() {} } },
-  addEventListener() {}, querySelector() { return null; }, querySelectorAll() { return []; }
-};
-const sandbox = {
-  window, document, location: new URL('https://example.github.io/bloomwish/'), URL, TextEncoder, TextDecoder,
-  btoa: global.btoa, atob: global.atob, console, setTimeout, clearTimeout,
-  CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } }
-};
-for (const file of ['youtube.js', 'wish-maker.js']) {
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'js', file), 'utf8'), sandbox, { filename: file });
-}
+const window = require('./load')(['youtube.js', 'choices.js', 'links.js', 'wish-maker.js']);
 const { parse } = window.BloomYouTube;
 const ok = (input, id, start = 0) => assert.deepEqual({ ...parse(input) }, { id, start }, input);
 ok('https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'dQw4w9WgXcQ');
@@ -37,7 +18,7 @@ for (const bad of ['', 'hello', 'https://vimeo.com/12345', 'https://www.youtube.
 }
 
 const base = { to:'A', from:'B', message:'Hi', flower:'rose' };
-const decode = (url) => window.BloomWish.decode(new URL(url).hash.slice('#wish='.length));
+const decode = (url) => window.BloomWish.decode(new URL(url).hash);
 const withSong = decode(window.BloomWish.createShareUrl({ ...base, yt:'dQw4w9WgXcQ', ytStart:90 }));
 assert.equal(withSong.yt, 'dQw4w9WgXcQ');
 assert.equal(withSong.ytStart, 90);
