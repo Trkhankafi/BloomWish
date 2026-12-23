@@ -1,86 +1,53 @@
 'use strict';
+// Links that carry the whole wish: every choice survives, old links keep working, and they stay short.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const { URL } = require('node:url');
-const { TextEncoder, TextDecoder } = require('node:util');
+const { BloomWish, BloomLinks } = require('./load')(['choices.js', 'links.js', 'wish-maker.js']);
 
-const document = {
-  documentElement: { dataset: {}, style: { setProperty() {} } },
-  body: { classList: { add() {}, remove() {} } },
-  addEventListener() {},
-  querySelector() { return null; },
-  querySelectorAll() { return []; }
-};
-const window = { addEventListener() {}, dispatchEvent() {} };
-const sandbox = {
-  window, document,
-  location: new URL('https://example.github.io/bloomwish/'),
-  URL, TextEncoder, TextDecoder,
-  btoa: global.btoa, atob: global.atob,
-  console, setTimeout, clearTimeout,
-  CustomEvent: class CustomEvent { constructor(type, init) { this.type = type; this.detail = init?.detail; } }
-};
+const plain = (value) => JSON.parse(JSON.stringify(value));
+const there = (wish) => BloomWish.createShareUrl(wish);
+const back = (url) => BloomWish.decode(new URL(url).hash);
+const base = { to: 'Alex', from: 'Sam', message: 'Have a lovely day.', flower: 'rose', occasion: 'birthday', customOccasion: '', palette: 'auto', font: 'modern' };
 
-const source = fs.readFileSync(require('node:path').join(__dirname, '..', 'js', 'wish-maker.js'), 'utf8');
-vm.runInNewContext(source, sandbox, { filename: 'wish-maker.js' });
+// Unicode, line breaks, Bangla
+const wish = { ...base, to: 'Zoë 🌸', from: 'Mina & friends', message: 'Have the loveliest day!\nশুভ জন্মদিন আপু 💐', flower: 'cherry', occasion: 'anniversary' };
+assert.deepEqual(plain(back(there(wish))), wish);
 
-const wish = {
-  to: 'Zoë 🌸',
-  from: 'Mina & friends',
-  message: 'Have the loveliest day!\nYou deserve all the good things. 💐',
-  flower: 'cherry',
-  occasion: 'anniversary',
-  customOccasion: ''
-};
-const url = window.BloomWish.createShareUrl(wish);
-assert.ok(url.startsWith('https://example.github.io/bloomwish/#wish='));
-const token = new URL(url).hash.slice('#wish='.length);
-const decoded = window.BloomWish.decode(token);
-assert.deepEqual(JSON.parse(JSON.stringify(decoded)), { v:3, ...wish, palette:'auto', font:'editorial' });
-assert.equal(window.BloomWish.decode('not-valid!'), null);
-assert.equal(window.BloomWish.createShareUrl({ to:'', from:'Mina', message:'Hi', flower:'rose' }), null);
-const unknownFlowerUrl = window.BloomWish.createShareUrl({ to:'A', from:'B', message:'C', flower:'made-up' });
-const unknownToken = new URL(unknownFlowerUrl).hash.slice('#wish='.length);
-assert.equal(window.BloomWish.decode(unknownToken).flower, 'sunflower');
-assert.equal(window.BloomWish.themes.length, 8);
-assert.deepEqual(Array.from(window.BloomWish.palettes), ['auto','royal-garden','emerald-noir','blush-champagne','midnight-lavender','ocean-silver','terracotta-olive']);
-assert.deepEqual(Array.from(window.BloomWish.fonts), ['editorial','romantic','modern','classic','playful']);
-assert.ok(window.BloomWish.occasions.includes('anniversary'));
-assert.ok(window.BloomWish.occasions.includes('graduation'));
-const expectedOccasions = ['birthday','anniversary','wedding','engagement','valentines','graduation','friendship','mothers-day','fathers-day','new-baby','congratulations','thank-you','eid','new-year','just-because'];
-for (const occasion of expectedOccasions) {
-  const occasionUrl = window.BloomWish.createShareUrl({ to:'A', from:'B', message:'A special note', flower:'tulip', occasion });
-  const occasionToken = new URL(occasionUrl).hash.slice('#wish='.length);
-  assert.equal(window.BloomWish.decode(occasionToken).occasion, occasion);
+// Every choice
+for (const flower of BloomWish.themes) assert.equal(back(there({ ...base, flower })).flower, flower);
+for (const palette of BloomWish.palettes) assert.equal(back(there({ ...base, palette })).palette, palette);
+for (const font of BloomWish.fonts) assert.equal(back(there({ ...base, font })).font, font);
+for (const occasion of BloomWish.occasions) assert.equal(back(there({ ...base, occasion, customOccasion: 'your new home' })).occasion, occasion);
+for (const music of ['hearth', 'musicbox', 'guitar', 'lullaby']) assert.equal(back(there({ ...base, music })).music, music);
+assert.equal(back(there({ ...base, occasion: 'custom', customOccasion: 'your new home' })).customOccasion, 'your new home');
+
+// Missing or unknown values
+assert.equal(there({ ...base, to: '' }), null);
+assert.equal(there({ ...base, occasion: 'custom', customOccasion: '' }), null);
+assert.equal(back(there({ ...base, flower: 'made-up' })).flower, 'sunflower');
+assert.equal(back(there({ ...base, palette: 'made-up' })).palette, 'auto');
+assert.equal(BloomWish.decode('#not-a-wish'), null);
+const link = there(base);
+assert.equal(BloomWish.decode(new URL(link.slice(0, -5)).hash), null, 'a link that was cut off is refused');
+assert.match(link, /[A-Za-z0-9]$/, 'links end in a letter, so chat apps keep all of it');
+
+// Length
+const typical = { ...base, message: 'Happy birthday! You make every ordinary day feel lighter. I hope this year brings you good food, loud laughter and all the calm you deserve.' };
+assert.ok(new URL(there(typical)).hash.length < 90, 'a typical wish stays short');
+
+// Links that are already out there. If this fails, the format in links.js was changed: undo that.
+assert.deepEqual(plain(BloomWish.decode('#4NSsw1h5KfEPJI0T5SN0Y-ETVIhd5bhI8Dd0BKwOtxoQtorYAXImCq7sySjyvyBKL5ww')), { ...typical, flower: 'lily', occasion: 'graduation', palette: 'ocean-silver', font: 'classic', music: 'guitar' });
+const old = (payload) => BloomWish.decode(`#wish=${Buffer.from(JSON.stringify(payload)).toString('base64url')}`);
+assert.equal(old({ v: 1, to: 'Old link', from: 'Sender', message: 'Hi', flower: 'rose' }).occasion, 'birthday');
+const v2 = old({ v: 2, to: 'Older link', from: 'Sender', message: 'Hi', flower: 'rose', occasion: 'anniversary', customOccasion: '' });
+assert.deepEqual([v2.occasion, v2.palette, v2.font], ['anniversary', 'auto', 'editorial']);
+const v3 = old({ v: 3, to: 'Zoë', from: 'Sender', message: 'Hi 🌸', flower: 'tulip', occasion: 'custom', customOccasion: 'New Home', palette: 'royal-garden', font: 'playful', music: 'lullaby' });
+assert.deepEqual([v3.to, v3.customOccasion, v3.palette, v3.font, v3.music], ['Zoë', 'New Home', 'royal-garden', 'playful', 'lullaby']);
+
+// Random text, to catch rare mistakes in the compressor
+const letters = [...'abc XYZ.,!?\n0189-_~<>&"\'অআকখগািীুে্।😀🎂👩‍👧中한ع'];
+for (let i = 0; i < 60; i += 1) {
+  const text = Array.from({ length: 1 + (i * 37) % 300 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
+  const packed = BloomLinks.pack({ ...base, message: text });
+  assert.equal(BloomLinks.unpack(packed).message, text);
 }
-const customUrl = window.BloomWish.createShareUrl({ to:'A', from:'B', message:'Congrats!', flower:'rose', occasion:'custom', customOccasion:'New Home' });
-const customToken = new URL(customUrl).hash.slice('#wish='.length);
-assert.equal(window.BloomWish.decode(customToken).customOccasion, 'New Home');
-assert.equal(window.BloomWish.createShareUrl({ to:'A', from:'B', message:'Hi', occasion:'custom', customOccasion:'' }), null);
-const customizedWish = { to:'Alex', from:'Sam', message:'Always and forever.', flower:'rose', occasion:'anniversary', palette:'royal-garden', font:'romantic' };
-const customizedUrl = window.BloomWish.createShareUrl(customizedWish);
-const customizedToken = new URL(customizedUrl).hash.slice('#wish='.length);
-const customizedDecoded = window.BloomWish.decode(customizedToken);
-assert.equal(customizedDecoded.palette, 'royal-garden');
-assert.equal(customizedDecoded.font, 'romantic');
-const invalidStyleUrl = window.BloomWish.createShareUrl({ ...customizedWish, palette:'not-a-palette', font:'not-a-font' });
-const invalidStyleToken = new URL(invalidStyleUrl).hash.slice('#wish='.length);
-assert.equal(window.BloomWish.decode(invalidStyleToken).palette, 'auto');
-assert.equal(window.BloomWish.decode(invalidStyleToken).font, 'editorial');
-
-const oldPayload = { v:1, to:'Old link', from:'Sender', message:'Happy birthday', flower:'rose' };
-const oldBytes = new TextEncoder().encode(JSON.stringify(oldPayload));
-let oldBinary = ''; for (const byte of oldBytes) oldBinary += String.fromCharCode(byte);
-const oldToken = btoa(oldBinary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');
-assert.equal(window.BloomWish.decode(oldToken).occasion, 'birthday');
-const oldV2Payload = { v:2, to:'Older link', from:'Sender', message:'Happy anniversary', flower:'rose', occasion:'anniversary', customOccasion:'' };
-const oldV2Bytes = new TextEncoder().encode(JSON.stringify(oldV2Payload));
-let oldV2Binary = ''; for (const byte of oldV2Bytes) oldV2Binary += String.fromCharCode(byte);
-const oldV2Token = btoa(oldV2Binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');
-const oldV2Decoded = window.BloomWish.decode(oldV2Token);
-assert.equal(oldV2Decoded.occasion, 'anniversary');
-assert.equal(oldV2Decoded.palette, 'auto');
-assert.equal(oldV2Decoded.font, 'editorial');
-
-console.log('BloomWish link tests passed: Unicode, newlines, v1/v2 compatibility, 15 predefined occasions, custom occasions, 8 flowers, 7 palettes and 5 font pairings.');
+console.log('Links passed: all choices, Bangla and emoji, old v1 to v3 links, cut-off links, length.');

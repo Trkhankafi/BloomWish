@@ -1,9 +1,15 @@
-# Privacy and sharing
+# Privacy
 
-BloomWish is a static, browser-only website. It does not send wish fields to a BloomWish server, because there is no application server or database.
+A wish is packed into its own link, after the `#`. Browsers do not send that part to the website, so BloomWish itself stores nothing. What happens next depends on how the link is made short.
 
-When someone creates a wish, the To, From, message and flower selection are encoded into the share URL fragment (`#wish=...`). The fragment is processed by the recipient's browser and is not part of the HTTP request sent to GitHub Pages.
+**`is.gd/...` links** (the normal case). The packed link is sent to [is.gd](https://is.gd), a free public shortener, which keeps it so the short link can work. That means is.gd holds the names and the message. These links cannot be deleted, and is.gd does not treat them as private. The page says this next to the button.
 
-However, anyone who has the complete share URL can decode and view the wish. The URL may also be visible in browser history, copied messages, screenshots or other places where the link is shared. Users should not include passwords, contact details, private information or anything they would not want a link recipient to read.
+**`your-site/k7Qm2xR` links** (only if the site owner set up storage). The names, message and choices are saved in the site owner's Cloudflare storage under a random code, until the owner deletes them (Cloudflare dashboard, Workers KV, search for the code). Search engines are asked not to list them, and the preview in chat apps shows the two names. Nothing goes to is.gd.
 
-The game best score is saved in localStorage on the current device, using a key scoped to the recipient name. No account or cross-device score sync is provided.
+**Long links** (when no short link could be made). Nothing is stored anywhere.
+
+In every case, **anyone who has the link can open the wish**. It can also stay in browser history and chats. Do not put passwords, addresses or anything secret in a wish.
+
+A YouTube song is played by YouTube's own player, which follows YouTube's privacy policy. Lettering is loaded from Google Fonts.
+
+The best game score and the mute button are remembered in the visitor's own browser. There are no accounts, no tracking and no ads.

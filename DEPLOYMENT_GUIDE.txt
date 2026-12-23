@@ -1,18 +1,40 @@
-BLOOMWISH — FREE GITHUB PAGES DEPLOYMENT
+BLOOMWISH: PUTTING IT ONLINE (FREE)
 
-RECOMMENDED NEW REPOSITORY: bloomwish
+A. GITHUB PAGES: NOTHING TO SET UP
 
-1. Download and extract BloomWish.zip.
-2. Create a new PUBLIC GitHub repository named bloomwish (or another name you prefer).
-3. Upload the CONTENTS of the extracted folder to the repository root. Do not upload only the ZIP and do not add an extra nested folder.
-4. Commit the files to the main branch.
-5. Open repository Settings → Pages.
-6. Under Build and deployment, select Deploy from a branch.
-7. Select branch main and folder / (root), then Save.
-8. Wait for GitHub Pages to publish the site.
-9. Open the Pages URL, fill in To, From, message and favourite flower, then create a wish.
-10. Test the generated link in an incognito/private browser window.
+1. Repository Settings > Pages.
+2. Deploy from a branch, branch main, folder / (root). Save.
+3. Open the address GitHub shows and make a wish. The link looks like  is.gd/8f1bHO
 
-The original Farhana personal repository is not changed by this package.
+is.gd is a free public shortener. It needs no key. Each visitor can make 200 links an hour.
+If it does not answer, people get a longer link that works just the same.
 
-No backend, paid service, database, API key or build command is needed.
+
+B. OPTIONAL: YOUR OWN SHORT LINKS ON CLOUDFLARE PAGES, LIKE  your-site.pages.dev/k7Qm2xR
+
+Good if you do not want is.gd to keep the wishes, or if a chat app blocks is.gd links.
+
+1. Go to dash.cloudflare.com, then Workers & Pages.
+2. Create application > Pages > Import an existing Git repository. Pick this repository, then Begin setup.
+3. Project name: this becomes the address (NAME.pages.dev), so keep it short.
+   Framework preset: None. Build command: leave empty. Build output directory: /
+   Save and deploy.
+4. Make the storage: open Workers KV, Create instance, name it  bloomwish  and create it.
+5. Connect it: open your Pages project > Settings > Bindings > Add > KV namespace.
+   Variable name:  WISHES   (exactly this)
+   KV namespace:   bloomwish
+   Save.
+6. Deployments > latest one > Retry deployment, so the storage is picked up.
+7. Make a wish. The link should be your address plus seven letters.
+   If it still says is.gd, step 5 or 6 is missing.
+
+Free plan: 1,000 new wishes and 100,000 opened pages a day.
+
+To use these links from GitHub Pages as well, open index.html, find
+  <meta name="bloomwish-api" content="">
+and put your Cloudflare address in it:
+  <meta name="bloomwish-api" content="https://NAME.pages.dev/api/wish">
+If your GitHub address is not trkhankafi.github.io, also add it to ALSO_ALLOWED in _worker.js.
+
+
+Links people already sent keep working after an update.

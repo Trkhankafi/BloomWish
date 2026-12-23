@@ -4,90 +4,87 @@
   const $ = (id) => document.getElementById(id);
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Build the original twelve-candle birthday cake as accessible controls.
+  // Twelve candles in two rows on the cake. Each one is a button.
   const candleHost = $('candles');
   const candleCount = 12;
   for (let i = 0; i < candleCount; i += 1) {
     const candle = document.createElement('button');
+    const back = i < candleCount / 2, place = i % (candleCount / 2);
     candle.type = 'button';
     candle.className = 'candle';
-    candle.setAttribute('aria-label', `Blow out candle ${i + 1}`);
-    candle.setAttribute('aria-pressed', 'false');
+    candle.style.setProperty('--i', i);
+    candle.style.left = `${back ? 26.5 + place * 9.4 : 20.5 + place * 11.8}%`;
+    candle.style.top = `${back ? 48 : 56}%`;
     candle.innerHTML = '<span class="candle-flame" aria-hidden="true"></span><span class="candle-smoke" aria-hidden="true"></span>';
     candle.addEventListener('click', () => extinguishCandle(candle));
     candleHost.appendChild(candle);
   }
+  // Blow: a finger or mouse moving across the flames puts them out.
+  $('cake').addEventListener('pointermove', (event) => {
+    const candle = document.elementFromPoint(event.clientX, event.clientY)?.closest('.candle');
+    if (candle) extinguishCandle(candle);
+  });
 
-  // Lightweight canvas particles for candle celebrations.
+  // Petals that burst when the last candle goes out.
   const fxCanvas = $('ambientFx');
   const fxContext = fxCanvas.getContext('2d');
   let fxParticles = [];
   let fxFrame = 0;
   let fxLast = 0;
-  const fxColors = ['#f6c95e', '#e7a43b', '#fff0b5', '#6e9d58', '#f4df9d'];
 
   function resizeFx() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     fxCanvas.width = Math.round(window.innerWidth * dpr);
     fxCanvas.height = Math.round(window.innerHeight * dpr);
-    fxCanvas.style.width = `${window.innerWidth}px`;
-    fxCanvas.style.height = `${window.innerHeight}px`;
     fxContext.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function burstParticles(amount = 100) {
+  function burstPetals(amount, x, y) {
     if (reducedMotion) return;
+    const colors = window.BloomWishConfig?.petals || ['#fff0a0', '#ffc52e', '#e58d18'];
     for (let i = 0; i < amount; i += 1) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 90 + Math.random() * 360;
+      const angle = -Math.PI / 2 + (Math.random() - .5) * 2.3;
+      const speed = 380 + Math.random() * 720;
       fxParticles.push({
-        x: window.innerWidth * (0.22 + Math.random() * 0.56),
-        y: window.innerHeight * (0.38 + Math.random() * 0.28),
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 100,
-        size: 2 + Math.random() * 5,
-        rotation: Math.random() * Math.PI,
-        spin: (Math.random() - 0.5) * 8,
-        color: fxColors[Math.floor(Math.random() * fxColors.length)],
-        life: 1.4 + Math.random() * 1.5,
-        age: 0,
-        petal: Math.random() > 0.42
+        x: x + (Math.random() - .5) * 220, y,
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        size: 6 + Math.random() * 9, rotation: Math.random() * 6, spin: (Math.random() - .5) * 9,
+        flutter: Math.random() * 6, color: colors[i % colors.length], life: 2.2 + Math.random() * 1.6, age: 0
       });
     }
     if (!fxFrame) {
       fxLast = performance.now();
-      fxFrame = requestAnimationFrame(drawParticles);
+      fxFrame = requestAnimationFrame(drawPetals);
     }
   }
 
-  function drawParticles(now) {
-    const dt = Math.min(0.04, (now - fxLast) / 1000 || 0);
+  function drawPetals(now) {
+    const dt = Math.min(.04, (now - fxLast) / 1000 || 0);
     fxLast = now;
     fxContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
     fxParticles = fxParticles.filter((p) => p.age < p.life);
     for (const p of fxParticles) {
       p.age += dt;
-      p.vy += 240 * dt;
-      p.x += p.vx * dt;
+      p.vy += 620 * dt;
+      const drag = Math.pow(p.vy > 0 ? .12 : .35, dt); // petals fall slowly
+      p.vx *= drag; p.vy *= drag;
+      p.x += (p.vx + Math.sin(p.age * 5 + p.flutter) * 60) * dt;
       p.y += p.vy * dt;
-      p.vx *= 0.994;
       p.rotation += p.spin * dt;
-      const alpha = Math.max(0, 1 - p.age / p.life);
       fxContext.save();
-      fxContext.globalAlpha = alpha;
+      fxContext.globalAlpha = Math.min(1, (p.life - p.age) * 2);
       fxContext.translate(p.x, p.y);
       fxContext.rotate(p.rotation);
+      fxContext.scale(1, .45 + .4 * Math.abs(Math.sin(p.age * 4 + p.flutter)));
       fxContext.fillStyle = p.color;
-      if (p.petal) {
-        fxContext.beginPath();
-        fxContext.ellipse(0, 0, p.size * 1.6, p.size * 0.65, 0, 0, Math.PI * 2);
-        fxContext.fill();
-      } else {
-        fxContext.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.5);
-      }
+      fxContext.beginPath();
+      fxContext.moveTo(-p.size, 0);
+      fxContext.quadraticCurveTo(0, -p.size * 1.1, p.size, 0);
+      fxContext.quadraticCurveTo(0, p.size * 1.1, -p.size, 0);
+      fxContext.fill();
       fxContext.restore();
     }
-    if (fxParticles.length) fxFrame = requestAnimationFrame(drawParticles);
+    if (fxParticles.length) fxFrame = requestAnimationFrame(drawPetals);
     else {
       fxFrame = 0;
       fxContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -160,6 +157,7 @@
   }
 
   const inBuilder = () => document.body.classList.contains('builder-view');
+  let sealed = false; // the seed packet has not been opened yet, so it stays quiet
   const occasionKey = () => {
     const occasion = window.BloomWishConfig?.occasion || 'birthday';
     return Object.prototype.hasOwnProperty.call(MUSIC_TRACKS, occasion) ? occasion : 'custom';
@@ -183,7 +181,7 @@
     const occasion = occasionKey();
     let key = previewKey;
     if (!key) {
-      if (inBuilder() || !soundEnabled) return '';
+      if (inBuilder() || sealed || !soundEnabled) return '';
       key = choice();
       // The song player is hidden behind the game, so the game uses the built-in tune.
       if (key === 'youtube') { if (!gameOpen()) return ''; key = builtInChoice(); }
@@ -193,7 +191,7 @@
 
   function syncSong() {
     if (!song) return;
-    const want = unlocked && soundEnabled && !inBuilder() && !previewKey && !gameOpen() && choice() === 'youtube';
+    const want = unlocked && soundEnabled && !inBuilder() && !sealed && !previewKey && !gameOpen() && choice() === 'youtube';
     if (want === songWanted) return;
     songWanted = want;
     if (want) song.play(); else song.pause();
@@ -239,15 +237,12 @@
   window.setInterval(schedule, 120);
 
   function updateSoundButton() {
-    const label = soundEnabled ? 'Mute' : 'Play music';
     [$('soundToggle'), $('gameSound')].forEach((button) => {
       if (!button) return;
       button.setAttribute('aria-pressed', String(soundEnabled));
       button.setAttribute('aria-label', soundEnabled ? 'Mute music and sounds' : 'Play music');
-      button.classList.toggle('is-on', soundEnabled);
     });
-    if ($('soundLabel')) $('soundLabel').textContent = label;
-    if ($('gameSound')) $('gameSound').textContent = soundEnabled ? '♫ Mute' : '♫ Play music';
+    if ($('gameSound')) $('gameSound').textContent = soundEnabled ? 'Mute' : 'Play music';
     const select = $('musicSelect');
     if (select) select.value = choice();
     updateSongCard();
@@ -285,13 +280,13 @@
     }
     const from = config.from || 'someone special';
     if (select && !option) select.insertAdjacentHTML('afterbegin', '<option value="youtube"></option>');
-    select.querySelector('option[value="youtube"]').textContent = `${from}'s song`;
-    $('ytBy').textContent = `A SONG FROM ${from.toUpperCase()}`;
-    $('ytTitle').textContent = 'Loading the song…';
-    $('ytChipLabel').textContent = `Play ${from}'s song`;
+    select.querySelector('option[value="youtube"]').textContent = `${from}’s song`;
+    $('ytBy').textContent = `A song from ${from}`;
+    $('ytTitle').textContent = 'Loading the song';
+    $('ytChipLabel').textContent = `Play ${from}’s song`;
     if (!song) {
       song = window.BloomYouTube.create($('ytFrame'), { id: config.yt, start: config.ytStart || 0 }, {
-        ready(title) { $('ytTitle').textContent = title || `${from}'s song`; },
+        ready(title) { $('ytTitle').textContent = title || `${from}’s song`; },
         userPlay() { // they pressed play inside the YouTube player
           unlocked = true;
           viewerChoice = 'youtube';
@@ -300,7 +295,7 @@
           songHint('');
         },
         userPause() { songWanted = false; setSoundEnabled(false); },
-        blocked() { songHint('Tap ▶ in the player to start the song.'); },
+        blocked() { songHint('Press play in the player to start the song.'); },
         error() {
           songFailed = true;
           songWanted = false;
@@ -333,7 +328,7 @@
 
   // Browsers only allow sound after a tap or key press, so start on the first one.
   function unlock(event) {
-    if (inBuilder() || !soundEnabled) return;
+    if (inBuilder() || sealed || !soundEnabled) return;
     if (event.target?.closest?.('#soundToggle, #gameSound, #musicSelect, #ytMin, #ytChip')) return;
     unlocked = true;
     syncSong(); // inside the tap, so the browser lets the song start
@@ -345,15 +340,24 @@
   function newWish() {
     previewKey = '';
     viewerChoice = '';
+    sealed = true;
     soundEnabled = !readMuted();
     setupSong();
     updateSoundButton();
-    // If the visitor has already tapped (for example "Create"), start straight away.
-    if (navigator.userActivation?.hasBeenActive) unlocked = true;
-    if (soundEnabled && unlocked && ensureAudio()) audioContext.resume().then(schedule).catch(() => {});
+    resetCandles();
+    schedule();
+  }
+  // Tearing the packet open is the tap that lets the music start.
+  function openedWish() {
+    sealed = false;
+    unlocked = true;
+    syncSong();
+    if (soundEnabled && ensureAudio()) audioContext.resume().then(schedule).catch(() => {});
     schedule();
   }
   window.addEventListener('bloomwish:personalized', newWish);
+  window.addEventListener('bloomwish:opened', openedWish);
+  window.addEventListener('bloomwish:sealed', () => { sealed = true; resetCandles(); schedule(); });
   window.addEventListener('bloomwish:builder', () => { previewKey = ''; schedule(); updateSongCard(); });
 
   window.BirthdayAudio = {
@@ -399,87 +403,40 @@
     else if (soundEnabled || previewKey) audioContext.resume();
   });
 
-  // Birthday card opening and candle interactions.
-  const card = $('birthdayCard');
-  const openButton = $('openCard');
-  const closeButton = $('closeCard');
-  const againButton = $('againCard');
   let candlesOut = 0;
 
   function resetCandles() {
     candlesOut = 0;
     candleHost.querySelectorAll('.candle').forEach((candle, index) => {
       candle.classList.remove('is-out');
-      candle.setAttribute('aria-pressed', 'false');
       candle.setAttribute('aria-label', `Blow out candle ${index + 1}`);
     });
-    $('candleTip').textContent = 'Tap the flames to blow them out';
+    $('cakeTitle').textContent = 'Now blow out your candles';
+    $('candleTip').textContent = 'Swipe across them, or tap one at a time.';
   }
 
   function extinguishCandle(candle) {
     if (candle.classList.contains('is-out')) return;
     candle.classList.add('is-out');
-    candle.setAttribute('aria-pressed', 'true');
-    candle.setAttribute('aria-label', 'Candle extinguished');
+    candle.setAttribute('aria-label', 'This candle is out');
     candlesOut += 1;
     window.BirthdayAudio.playSfx('candle');
-    const remaining = candleCount - candlesOut;
-    if (remaining > 0) {
-      $('candleTip').textContent = `${remaining} ${remaining === 1 ? 'candle' : 'candles'} to go…`;
-    } else {
-      $('candleTip').textContent = `Make a wish, ${window.BloomWishConfig?.to || 'you'}! ✦`;
-      burstParticles(170);
-      window.BirthdayAudio.playSfx('win');
+    const left = candleCount - candlesOut;
+    if (left > 0) {
+      $('candleTip').textContent = `${left} to go`;
+      return;
     }
-  }
-
-  function openCard() {
-    card.classList.add('is-open');
-    openButton.hidden = true;
-    closeButton.hidden = false;
-    againButton.hidden = false;
-  }
-
-  function closeCard() {
-    card.classList.remove('is-open');
-    openButton.hidden = false;
-    closeButton.hidden = true;
-    againButton.hidden = true;
-    resetCandles();
-  }
-
-  openButton.addEventListener('click', openCard);
-  closeButton.addEventListener('click', closeCard);
-  againButton.addEventListener('click', () => {
-    resetCandles();
-    card.classList.add('is-open');
-    burstParticles(35);
-  });
-
-  // Soft entrance reveals, with a no-JS-safe default.
-  const revealTargets = document.querySelectorAll('.card-side-copy, .card-stage, .adventure-copy, .adventure-preview');
-  if ('IntersectionObserver' in window && !reducedMotion) {
-    revealTargets.forEach((element) => element.classList.add('js-reveal'));
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12 });
-    revealTargets.forEach((element) => observer.observe(element));
+    $('cakeTitle').textContent = 'Make a wish';
+    $('candleTip').textContent = `Keep it secret, ${window.BloomWishConfig?.to || 'you'}.`;
+    const cake = $('cake').getBoundingClientRect();
+    burstPetals(150, cake.left + cake.width / 2, cake.top + cake.height * .4);
+    window.BirthdayAudio.playSfx('win');
   }
 
   // The game module listens for this event and owns all game state/rendering.
   function launchGame() {
     window.dispatchEvent(new CustomEvent('birthday:open-game'));
   }
-  $('heroPlay').addEventListener('click', launchGame);
   $('launchGame').addEventListener('click', launchGame);
 
-  // Make the cover keyboard-operable without changing the card's button flow.
-  card.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && card.classList.contains('is-open')) closeCard();
-  });
 })();

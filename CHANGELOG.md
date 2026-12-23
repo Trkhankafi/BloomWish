@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0.0: new look and short links
+- New design for the whole site: a living garden, flat colour skies, one-screen wish maker, seed packet opening. The wish page went from about 9,500 to 4,200 pixels tall, and the letter is now the second screen.
+- Short links such as `is.gd/8f1bHO`, made by the free is.gd shortener. No key, no setup.
+- Optional: your own short links such as `your-site.pages.dev/k7Qm2xR` with `_worker.js` on Cloudflare Pages (free). See `DEPLOYMENT_GUIDE.txt`.
+- When no shortener answers, links are still about four times shorter than before. Bangla messages gain the most.
+- After making a wish you get the link with Copy, WhatsApp and "See it open" buttons.
+- With your own short links, chat apps show who the wish is for.
+- Bangla letters are now shown in a matching font instead of the device's own.
+- Fixed: "Open your birthday card" on a shared wish threw the reader out to the wish maker.
+- Fixed: letters such as g, y and p were cut off in headings.
+- Candles can be blown out by swiping across them, and are large enough to tap on a phone.
+- Links from earlier versions still open.
+- `motion.css`, `redesign.css`, `js/motion.js` and `js/scroll-fx.js` are gone; `styles.css` is one clean file.
+
 ## 1.0.0 — BloomWish public builder
 - Added a free no-sign-up wish creator with To, From, message and favourite flower fields.
 - Added eight flower-based visual themes and live preview.
