@@ -3,487 +3,291 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#07090a">
-  <meta name="color-scheme" content="dark">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="description" content="Create a free, personalized celebration website for birthdays, anniversaries and other special days. Choose an occasion and favourite flower, write a message and share a beautiful experience.">
-  <title>BloomWish — Special Days in Bloom</title>
+  <title>BloomWish: send a wish that blooms</title>
+  <meta name="description" content="Write a wish, pick a flower and send the link. When they open it, a garden grows around their name. Free, no account needed.">
+  <meta name="theme-color" content="#ffc2d6">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BloomWish">
+  <meta property="og:title" content="BloomWish: send a wish that blooms">
+  <meta property="og:description" content="Write a wish, pick a flower and send the link. Free, no account needed.">
+  <meta property="og:image" content="https://trkhankafi.github.io/BloomWish/img/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- Filled in by _worker.js when short links are available. To make short links from
+       another host (such as GitHub Pages), put https://YOUR-SITE.pages.dev/api/wish here. -->
+  <meta name="bloomwish-api" content="">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600;700&family=Playfair+Display:wght@500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./motion.css">
-  <link rel="stylesheet" href="./redesign.css">
-  <script src="./js/flowers.js" defer></script>
-  <script src="./js/youtube.js" defer></script>
-  <script src="./js/wish-maker.js" defer></script>
-  <script src="./js/music.js" defer></script>
-  <script src="./js/main.js" defer></script>
-  <script src="./js/game-art.js" defer></script>
-  <script src="./js/game.js" defer></script>
-  <script src="./js/motion.js" defer></script>
-  <script src="./js/scroll-fx.js" defer></script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,100..800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Pacifico&family=Playfair+Display:ital,wght@0,500;0,800;1,600&display=swap">
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script type="application/json" id="wishData"></script>
+  <script src="./js/flowers.js?v=3" defer></script>
+  <script src="./js/garden.js?v=3" defer></script>
+  <script src="./js/links.js?v=3" defer></script>
+  <script src="./js/youtube.js?v=3" defer></script>
+  <script src="./js/choices.js?v=3" defer></script>
+  <script src="./js/wish-maker.js?v=3" defer></script>
+  <script src="./js/music.js?v=3" defer></script>
+  <script src="./js/main.js?v=3" defer></script>
+  <script src="./js/game-art.js?v=3" defer></script>
+  <script src="./js/game.js?v=3" defer></script>
 </head>
 <body class="builder-view">
-  <section class="wish-builder" id="wishBuilder" aria-labelledby="builderTitle">
-    <div class="builder-shell">
-      <header class="builder-topbar">
-        <a class="builder-brand" href="#top" aria-label="BloomWish home"><span class="builder-brand-mark">✿</span><span>BLOOMWISH</span></a>
-        <div class="builder-free"><span></span> FREE FOREVER <i>·</i> NO SIGN-UP</div>
-      </header>
 
-      <div class="builder-intro">
-        <div class="builder-eyebrow"><span></span> A LITTLE WEBSITE, MADE WITH LOVE</div>
-        <h1 id="builderTitle">Make someone's day<br><em>beautifully bloom.</em></h1>
-        <p>Create a personal experience for birthdays, anniversaries and all the moments worth celebrating. Choose an occasion, add your message, pick a favourite flower and share a link they'll remember.</p>
+  <!-- ==================== Make a wish ==================== -->
+  <section class="maker" id="wishBuilder">
+    <div class="stars" aria-hidden="true"></div>
+    <canvas class="maker-bed" id="makerBed" aria-hidden="true"></canvas>
+
+    <header class="maker-top">
+      <a class="mark" href="./"><span class="mark-flower" aria-hidden="true"></span>BloomWish</a>
+      <p>Write a wish, pick a flower, send the link. They open it and it blooms. Free, no account needed.</p>
+    </header>
+    <h1 class="sr-only">Make a wish page that blooms</h1>
+
+    <form class="maker-form" id="wishForm" novalidate>
+      <div class="say">
+        <p class="say-line"><span id="sayArticle">A</span>
+          <span class="say-field say-pick"><select id="wishOccasion" name="occasion" aria-label="What are you celebrating?"></select></span> wish</p>
+        <p class="say-line" id="customOccasionField" hidden><label for="customOccasion">to celebrate</label>
+          <span class="say-field"><input id="customOccasion" name="customOccasion" type="text" maxlength="45" placeholder="your new job" autocomplete="off"></span></p>
+        <p class="say-line"><label for="wishTo">for</label>
+          <span class="say-field"><input id="wishTo" name="to" type="text" maxlength="60" placeholder="their name" autocomplete="off" autocapitalize="words" enterkeyhint="next"></span></p>
+        <p class="say-line"><label for="wishFrom">from</label>
+          <span class="say-field"><input id="wishFrom" name="from" type="text" maxlength="60" placeholder="your name" autocomplete="off" autocapitalize="words" enterkeyhint="next"></span></p>
       </div>
 
-      <div class="builder-layout">
-        <form class="builder-form-card" id="wishForm">
-          <div class="builder-form-heading"><div><span class="builder-step">01 / YOUR MESSAGE</span><h2>Make it personal.</h2></div><span class="builder-spark">✦</span></div>
-          <div class="builder-fields">
-            <label class="builder-field"><span>To <b>*</b></span><input id="wishTo" name="to" type="text" maxlength="60" placeholder="Who is this for?" autocomplete="off" required></label>
-            <label class="builder-field"><span>From <b>*</b></span><input id="wishFrom" name="from" type="text" maxlength="60" placeholder="Your name" autocomplete="off" required></label>
-            <label class="builder-field builder-occasion-field"><span>What are you celebrating? <b>*</b></span>
-              <select id="wishOccasion" name="occasion" required>
-                <option value="birthday" selected>🎂 Birthday</option>
-                <option value="anniversary">💞 Anniversary</option>
-                <option value="wedding">💍 Wedding</option>
-                <option value="engagement">💗 Engagement</option>
-                <option value="valentines">❤️ Valentine's Day</option>
-                <option value="graduation">🎓 Graduation</option>
-                <option value="friendship">🫶 Friendship Day</option>
-                <option value="mothers-day">🌷 Mother's Day</option>
-                <option value="fathers-day">💙 Father's Day</option>
-                <option value="new-baby">🍼 New Baby</option>
-                <option value="congratulations">🎉 Congratulations</option>
-                <option value="thank-you">💌 Thank You</option>
-                <option value="eid">🌙 Eid Mubarak</option>
-                <option value="new-year">✨ New Year</option>
-                <option value="just-because">🌼 Just Because</option>
-                <option value="custom">✦ Other special day</option>
-              </select>
-            </label>
-            <label class="builder-field builder-custom-occasion" id="customOccasionField" hidden><span>Name your special day <b>*</b></span><input id="customOccasion" name="customOccasion" type="text" maxlength="45" placeholder="e.g. First job, promotion, new home" autocomplete="off"></label>
-            <label class="builder-field builder-message-field"><span>Your message <b>*</b></span><textarea id="wishMessage" name="message" rows="4" maxlength="900" placeholder="Write something they'll love to read..." required></textarea><small><span id="messageCount">0</span>/900 characters</small></label>
+      <div class="note">
+        <label for="wishMessage">Your message</label>
+        <textarea id="wishMessage" name="message" rows="5" maxlength="900"></textarea>
+        <div class="note-foot">
+          <button type="button" id="useSuggestedQuote">Use these words</button>
+          <button type="button" id="nextSuggestedQuote">Show me others</button>
+          <span class="note-count" id="noteCount" hidden><span id="messageCount">0</span> of 900</span>
+        </div>
+      </div>
+
+      <div class="dock">
+        <div class="tray">
+          <div class="panel" id="panelFlower" role="tabpanel" aria-labelledby="tabFlower" tabindex="-1">
+            <div class="picks picks-flower" id="flowerChoices" role="radiogroup" aria-label="Flower"></div>
           </div>
-          <div class="quote-suggestion" id="quoteSuggestion">
-            <div class="quote-suggestion-copy"><span class="quote-suggestion-label">A LITTLE WORD INSPIRATION</span><p id="suggestedQuote">May this year bring you more laughter, more wonder and a thousand reasons to smile.</p></div>
-            <div class="quote-suggestion-actions"><button type="button" id="nextSuggestedQuote">Another idea ↻</button><button type="button" id="useSuggestedQuote">Use this quote <span>↗</span></button></div>
+          <div class="panel" id="panelColour" role="tabpanel" aria-labelledby="tabColour" tabindex="-1" hidden>
+            <div class="picks picks-colour" id="paletteChoices" role="radiogroup" aria-label="Colours"></div>
           </div>
-
-          <div class="builder-flower-heading"><div><span class="builder-step">03 / THEIR FAVOURITE FLOWER</span><h2>Choose the bloom.</h2></div><span class="flower-choice-note">The flower art and colours will adapt.</span></div>
-          <div class="flower-choice-grid" id="flowerChoices" role="group" aria-label="Choose a favourite flower">
-            <button class="flower-choice is-selected" type="button" data-flower="sunflower" aria-pressed="true"><span class="flower-choice-glyph">🌻</span><b>Sunflower</b><small>Golden · joyful</small></button>
-            <button class="flower-choice" type="button" data-flower="rose" aria-pressed="false"><span class="flower-choice-glyph">🌹</span><b>Rose</b><small>Romantic · warm</small></button>
-            <button class="flower-choice" type="button" data-flower="tulip" aria-pressed="false"><span class="flower-choice-glyph">🌷</span><b>Tulip</b><small>Fresh · graceful</small></button>
-            <button class="flower-choice" type="button" data-flower="lily" aria-pressed="false"><span class="flower-choice-glyph">🪷</span><b>Lily</b><small>Elegant · calm</small></button>
-            <button class="flower-choice" type="button" data-flower="lavender" aria-pressed="false"><span class="flower-choice-glyph">🪻</span><b>Lavender</b><small>Soft · dreamy</small></button>
-            <button class="flower-choice" type="button" data-flower="daisy" aria-pressed="false"><span class="flower-choice-glyph">🌼</span><b>Daisy</b><small>Bright · sweet</small></button>
-            <button class="flower-choice" type="button" data-flower="cherry" aria-pressed="false"><span class="flower-choice-glyph">🌸</span><b>Cherry blossom</b><small>Delicate · gentle</small></button>
-            <button class="flower-choice" type="button" data-flower="hydrangea" aria-pressed="false"><span class="flower-choice-glyph">💠</span><b>Hydrangea</b><small>Dreamy · blue</small></button>
+          <div class="panel" id="panelFont" role="tabpanel" aria-labelledby="tabFont" tabindex="-1" hidden>
+            <div class="picks picks-font" id="fontChoices" role="radiogroup" aria-label="Lettering"></div>
           </div>
-
-          <section class="builder-option-section" aria-labelledby="paletteHeading">
-            <div class="builder-flower-heading builder-option-heading"><div><span class="builder-step">04 / COLOUR PALETTE</span><h2 id="paletteHeading">Set the mood.</h2></div><span class="flower-choice-note">Independent of the flower.</span></div>
-            <div class="palette-choice-grid" id="paletteChoices" role="group" aria-label="Choose a colour palette">
-              <button class="palette-choice is-selected" type="button" data-palette="auto" aria-pressed="true"><span class="palette-swatch" style="--swatch-a:#e8ad37;--swatch-b:#254b32;--swatch-c:#fff7e5"><i></i><i></i><i></i></span><b>Occasion default</b><small>Automatic match</small></button>
-              <button class="palette-choice" type="button" data-palette="royal-garden" aria-pressed="false"><span class="palette-swatch" style="--swatch-a:#d7ad55;--swatch-b:#8f233d;--swatch-c:#fff4df"><i></i><i></i><i></i></span><b>Golden & Royal Red</b><small>Regal · celebratory</small></button>
-              <button class="palette-choice" type="button" data-palette="emerald-noir" aria-pressed="false"><span class="palette-swatch" style="--swatch-a:#071710;--swatch-b:#2d7754;--swatch-c:#c7e2c5"><i></i><i></i><i></i></span><b>Black & Emerald</b><small>Bold · modern</small></button>
-              <button class="palette-choice" type="button" data-palette="blush-champagne" aria-pressed="false"><span class="palette-swatch" style="--swatch-a:#f0c9c7;--swatch-b:#9b6577;--swatch-c:#fff8ef"><i></i><i></i><i></i></span><b>Blush & Champagne</b><small>Soft · romantic</small></button>
-              <button class="palette-choice" type="button" data-palette="midnight-lavender" aria-pressed="false"><span class="palette-swatch" style="--swatch-a:#17152d;--swatch-b:#7966aa;--swatch-c:#e7ddff"><i></i><i></i><i></i></span><b>Midnight & Lavender</b><small>Dreamy · dramatic</small></button>
-              <button class="palette-choice" type="button" data-palette="ocean-silver" aria-pressed="false"><span class="palette-swatch" style="--swatch-a:#102d43;--swatch-b:#5f9ba7;--swatch-c:#e4edf0"><i></i><i></i><i></i></span><b>Ocean & Silver</b><small>Cool · refined</small></button>
-              <button class="palette-choice" type="button" data-palette="terracotta-olive" aria-pressed="false"><span class="palette-swatch" style="--swatch-a:#a95338;--swatch-b:#66734a;--swatch-c:#f4e5ce"><i></i><i></i><i></i></span><b>Terracotta & Olive</b><small>Earthy · warm</small></button>
-            </div>
-          </section>
-
-          <section class="builder-option-section" aria-labelledby="fontHeading">
-            <div class="builder-flower-heading builder-option-heading"><div><span class="builder-step">05 / TYPOGRAPHY</span><h2 id="fontHeading">Choose the lettering.</h2></div><span class="flower-choice-note">Preview the writing style.</span></div>
-            <div class="font-choice-grid" id="fontChoices" role="group" aria-label="Choose a font pairing">
-              <button class="font-choice is-selected" type="button" data-font="editorial" aria-pressed="true"><span class="font-choice-sample sample-editorial">Aa</span><b>Editorial</b><small>Playfair · Manrope</small></button>
-              <button class="font-choice" type="button" data-font="romantic" aria-pressed="false"><span class="font-choice-sample sample-romantic">Aa</span><b>Romantic</b><small>Cormorant · Manrope</small></button>
-              <button class="font-choice" type="button" data-font="modern" aria-pressed="false"><span class="font-choice-sample sample-modern">Aa</span><b>Modern</b><small>Manrope · clean</small></button>
-              <button class="font-choice" type="button" data-font="classic" aria-pressed="false"><span class="font-choice-sample sample-classic">Aa</span><b>Classic</b><small>Cormorant · refined</small></button>
-              <button class="font-choice" type="button" data-font="playful" aria-pressed="false"><span class="font-choice-sample sample-playful">Aa</span><b>Playful</b><small>Playful accents</small></button>
-            </div>
-          </section>
-
-          <section class="builder-option-section" aria-labelledby="musicHeading">
-            <div class="builder-flower-heading builder-option-heading"><div><span class="builder-step">06 / MUSIC</span><h2 id="musicHeading">Pick their tune.</h2></div><span class="flower-choice-note">Tap to listen.</span></div>
-            <div class="music-choice-grid" id="musicChoices" role="group" aria-label="Choose the music">
-              <button class="music-choice is-selected" type="button" data-music="occasion" aria-pressed="true"><i aria-hidden="true">▶</i><b>Occasion tune</b><small>Matches the celebration</small></button>
-              <button class="music-choice" type="button" data-music="hearth" aria-pressed="false"><i aria-hidden="true">▶</i><b>Warm Hearth</b><small>Soft, slow piano</small></button>
-              <button class="music-choice" type="button" data-music="musicbox" aria-pressed="false"><i aria-hidden="true">▶</i><b>Music Box</b><small>Sweet waltz</small></button>
-              <button class="music-choice" type="button" data-music="guitar" aria-pressed="false"><i aria-hidden="true">▶</i><b>Evening Strings</b><small>Gentle plucked</small></button>
-              <button class="music-choice" type="button" data-music="lullaby" aria-pressed="false"><i aria-hidden="true">▶</i><b>Moonlit Lullaby</b><small>Very calm</small></button>
-            </div>
-            <div class="yt-field">
-              <label class="builder-field"><span>Or a song from YouTube <i>optional</i></span><input id="wishYoutube" name="youtube" type="url" inputmode="url" placeholder="Paste a YouTube link, e.g. youtu.be/…" autocomplete="off" spellcheck="false"></label>
-              <p class="yt-field-status" id="ytFieldStatus">Their song plays first, in a small player. They can still switch to the tunes above.</p>
-              <div class="yt-field-preview" id="ytFieldPreview" hidden>
+          <div class="panel" id="panelMusic" role="tabpanel" aria-labelledby="tabMusic" tabindex="-1" hidden>
+            <div class="picks picks-music" id="musicChoices" role="group" aria-label="Music. Press a tune to hear it."></div>
+            <div class="song">
+              <label for="wishYoutube">Or a song from YouTube</label>
+              <input id="wishYoutube" name="youtube" type="url" inputmode="url" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false">
+              <p class="song-status" id="ytFieldStatus" role="status"></p>
+              <div class="song-preview" id="ytFieldPreview" hidden>
                 <div class="yt-frame" id="ytBuilderFrame"></div>
-                <div class="yt-field-actions"><b>Song added ✓</b><small>Press play in the player to check it. Some videos don't allow playing on other sites; then the tune above plays instead.</small><button type="button" id="ytRemove">Remove song</button></div>
+                <button type="button" id="ytRemove">Remove song</button>
               </div>
             </div>
-          </section>
-
-          <button class="builder-create-button" type="submit">Create my special-day website <span>↗</span></button>
-          <p class="builder-privacy"><span>✦</span> Free to use. No account, payment, database or sign-up. Your details are placed in the share link, not stored on a server.</p>
-          <p class="builder-status" id="builderStatus" role="status" aria-live="polite"></p>
-        </form>
-
-        <aside class="builder-preview-panel" aria-label="Live preview">
-          <div class="builder-preview-top"><span>LIVE PREVIEW</span><span class="preview-live-dot"></span></div>
-          <div class="wish-preview-card" id="wishPreviewCard" data-flower="sunflower">
-            <div class="wish-preview-orbit"></div>
-            <div class="wish-preview-flower" id="previewFlower">🌻</div>
-            <div class="wish-preview-kicker" id="previewKicker">A LITTLE BIRTHDAY WISH FOR</div>
-            <h2 id="previewTo">Someone special</h2>
-            <div class="wish-preview-divider"><span>✦</span></div>
-            <p id="previewMessage">Your thoughtful words will appear here. Make them smile.</p>
-            <div class="wish-preview-signoff">With love, <b id="previewFrom">Your name</b></div>
-            <div class="wish-preview-footer">MADE TO BLOOM <span>✿</span></div>
           </div>
-          <div class="builder-preview-caption"><span>✧</span> YOUR PALETTE SETS THE COLOURS; YOUR FLOWER SETS THE FLORAL ARTWORK.</div>
-          <div class="builder-music-note" id="previewMusicNote"><span aria-hidden="true">♫</span><div><b>Music that matches the moment</b><small>Each occasion has its own original instrumental soundtrack.</small></div></div>
-          <div class="builder-how"><span class="builder-how-icon">↗</span><div><b>One link. Their own little world.</b><p>When you create your wish, you'll get a link you can send through WhatsApp, Messenger or anywhere else.</p></div></div>
-        </aside>
+        </div>
+        <div class="dock-bar">
+          <div class="tabs" role="tablist" aria-label="Style your wish">
+            <button type="button" role="tab" id="tabFlower" aria-controls="panelFlower" aria-selected="true">Flower <b id="nowFlower">Sunflower</b></button>
+            <button type="button" role="tab" id="tabColour" aria-controls="panelColour" aria-selected="false" tabindex="-1">Colours <b id="nowColour">Automatic</b></button>
+            <button type="button" role="tab" id="tabFont" aria-controls="panelFont" aria-selected="false" tabindex="-1">Lettering <b id="nowFont">Modern</b></button>
+            <button type="button" role="tab" id="tabMusic" aria-controls="panelMusic" aria-selected="false" tabindex="-1">Music <b id="nowMusic">Occasion tune</b></button>
+          </div>
+          <button class="btn btn-ink" id="createWish" type="submit">Get the link</button>
+        </div>
+        <p class="dock-note" id="linkNote" hidden>is.gd makes the short link and keeps a copy of the wish.</p>
+        <p class="dock-status" id="builderStatus" role="alert"></p>
       </div>
-
-      <footer class="builder-footer"><span>✿ BLOOMWISH</span><span>A FREE, OPEN-SOURCE CELEBRATION TEMPLATE</span><span>MADE TO MAKE SOMEONE SMILE</span></footer>
-    </div>
+    </form>
   </section>
-  <div class="music-dock" id="musicDock">
-    <button class="sound-toggle is-on" id="soundToggle" type="button" aria-pressed="true" aria-label="Mute music and sounds"><span class="sound-icon" aria-hidden="true">♫</span><span id="soundLabel">Mute</span></button>
-    <select id="musicSelect" aria-label="Choose the music">
-      <option value="occasion">Occasion tune</option><option value="hearth">Warm Hearth</option><option value="musicbox">Music Box</option><option value="guitar">Evening Strings</option><option value="lullaby">Moonlit Lullaby</option>
-    </select>
-  </div>
+
+  <!-- The finished link -->
+  <dialog class="ready" id="ready" aria-labelledby="readyTitle">
+    <div class="ready-art" id="readyArt" aria-hidden="true"></div>
+    <div class="ready-body">
+      <h2 id="readyTitle">The wish is ready</h2>
+      <p class="ready-link" id="readyLink"></p>
+      <div class="ready-actions">
+        <button class="btn btn-ink" id="copyLink" type="button">Copy link</button>
+        <a class="btn btn-line" id="sendWhatsApp" target="_blank" rel="noopener">Send on WhatsApp</a>
+        <button class="btn btn-line" id="sendOther" type="button" hidden>Send another way</button>
+        <button class="btn btn-line" id="openMade" type="button">See it open</button>
+      </div>
+      <p class="ready-note" id="readyNote"></p>
+      <button class="ready-long" id="copyLong" type="button" hidden>Copy the full link</button>
+    </div>
+    <button class="close" id="closeReady" type="button" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg>
+    </button>
+  </dialog>
+
+  <!-- ==================== The wish they open ==================== -->
+  <main class="wish" id="top">
+    <header class="wish-top">
+      <a class="mark" href="./" id="makeYourOwnButton"><span class="mark-flower" aria-hidden="true"></span>BloomWish</a>
+    </header>
+    <div class="wish-tools">
+      <button class="tool" id="soundToggle" type="button" aria-pressed="true" aria-label="Mute music and sounds">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z"/><path class="wave" d="M16 8.8a4.6 4.6 0 0 1 0 6.4M18.6 6.2a8.3 8.3 0 0 1 0 11.6"/><path class="cross" d="m16.2 9.4 5.2 5.2m0-5.2-5.2 5.2"/></svg>
+      </button>
+      <label class="tool tool-tune"><span class="sr-only">Choose the music</span>
+        <select id="musicSelect">
+          <option value="occasion">Occasion tune</option><option value="hearth">Warm Hearth</option><option value="musicbox">Music Box</option><option value="guitar">Evening Strings</option><option value="lullaby">Moonlit Lullaby</option>
+        </select>
+      </label>
+      <button class="tool tool-word" id="shareWishButton" type="button">Share</button>
+    </div>
+
+    <section class="hero" id="hero">
+      <div class="stars" aria-hidden="true"></div>
+      <h1 class="hero-words" id="heroWords"><span class="hero-greeting" id="heroGreeting">Happy birthday</span> <span class="hero-name" id="heroName">you</span></h1>
+      <canvas class="hero-bed" id="heroBed" aria-hidden="true"></canvas>
+      <button class="packet" id="openWish" type="button">
+        <span class="packet-hint" id="packetHint">Someone sent you something</span>
+        <span class="packet-strip"><span>Tear to open</span></span>
+        <span class="packet-body">
+          <span class="packet-for">For</span>
+          <span class="packet-name" id="packetName">you</span>
+          <span class="packet-flower" id="packetFlower" aria-hidden="true"></span>
+          <span class="packet-foot">Sow today. Blooms right away.</span>
+        </span>
+      </button>
+      <button class="btn hero-next" id="readLetter" type="button">Read your letter</button>
+    </section>
+
+    <section class="letter" id="card" aria-label="Your letter">
+      <div class="paper">
+        <span class="paper-flower" id="paperFlower" aria-hidden="true"></span>
+        <p class="paper-hello" id="letterHello">Dear you,</p>
+        <p class="paper-text" id="letterText"></p>
+        <p class="paper-bye">With love,<br><span id="letterFrom"></span></p>
+      </div>
+    </section>
+
+    <section class="cake-scene" id="cakeScene" aria-labelledby="cakeTitle">
+      <h2 id="cakeTitle">Now blow out your candles</h2>
+      <p class="cake-tip" id="candleTip" aria-live="polite">Swipe across them, or tap one at a time.</p>
+      <div class="cake" id="cake">
+        <div class="candles" id="candles" role="group" aria-label="Birthday candles"></div>
+        <svg class="cake-art" viewBox="0 0 560 330" aria-hidden="true">
+          <ellipse class="plate" cx="280" cy="296" rx="268" ry="26"/>
+          <path class="sponge" d="M58 168v104c0 18 100 32 222 32s222-14 222-32V168z"/>
+          <path class="sponge-line" d="M58 226c20 17 112 28 222 28s202-11 222-28"/>
+          <path class="icing" d="M58 166C58 186 64 236 82 236S107 214 107 194C107 194 113 219 131 219S157 197 157 198C157 198 163 230 180 230S206 208 206 192C206 192 212 216 230 216S255 194 255 192C255 192 261 237 279 237S305 215 305 198C305 198 311 221 328 221S354 199 354 194C354 194 360 232 378 232S403 210 403 190C403 190 409 218 427 218S453 196 453 197C453 197 459 228 476 228S502 206 502 166z"/>
+          <ellipse class="icing-top" cx="280" cy="166" rx="222" ry="34"/>
+        </svg>
+        <span class="cake-flower" id="cakeFlower" aria-hidden="true"></span>
+      </div>
+      <div class="cloth" aria-hidden="true"></div>
+    </section>
+
+    <section class="thought" id="thought" hidden>
+      <p id="thoughtText"></p>
+    </section>
+
+    <section class="run" id="adventure" aria-labelledby="runTitle">
+      <canvas class="run-picture" id="runPicture" aria-hidden="true"></canvas>
+      <div class="run-words">
+        <h2 id="runTitle">Take it for a run</h2>
+        <p id="runText">Jump the logs, duck the branches and collect seeds.</p>
+        <button class="btn" id="launchGame" type="button">Play flower run</button>
+      </div>
+    </section>
+
+    <section class="finale" id="finale">
+      <div class="stars" aria-hidden="true"></div>
+      <h2 id="finaleTitle">May your year be full of beautiful things.</h2>
+      <p class="finale-from">With love, <span id="finaleFrom"></span></p>
+      <div class="finale-actions">
+        <button class="btn" id="createAnotherWish" type="button">Make a wish for someone</button>
+        <button class="btn btn-clear" id="replayWish" type="button">Open it again</button>
+      </div>
+      <canvas class="finale-bed" id="finaleBed" aria-hidden="true"></canvas>
+    </section>
+  </main>
+
+  <!-- Their YouTube song (YouTube asks for the player to stay visible while it plays) -->
   <aside class="yt-card" id="ytCard" hidden aria-label="Song player">
     <div class="yt-card-head">
-      <span class="yt-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-      <div class="yt-card-title"><small id="ytBy">A SONG FROM SOMEONE SPECIAL</small><b id="ytTitle">Their song</b></div>
-      <button class="yt-card-min" id="ytMin" type="button" aria-label="Hide the song player and play the built-in tune">–</button>
+      <div class="yt-card-title"><span id="ytBy">A song from someone special</span><b id="ytTitle">Their song</b></div>
+      <button class="close" id="ytMin" type="button" aria-label="Hide the song and play the built-in tune">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg>
+      </button>
     </div>
     <div class="yt-frame" id="ytFrame"></div>
     <p class="yt-hint" id="ytHint" hidden></p>
   </aside>
-  <button class="yt-chip" id="ytChip" type="button" hidden><span aria-hidden="true">♫</span> <span id="ytChipLabel">Play their song</span></button>
-  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"><span></span></div>
+  <button class="yt-chip" id="ytChip" type="button" hidden><span id="ytChipLabel">Play their song</span></button>
+
   <canvas id="ambientFx" aria-hidden="true"></canvas>
-  <div class="site-atmosphere" aria-hidden="true">
-    <div class="atmosphere-glow"></div>
-    <div class="atmosphere-grain"></div>
-  </div>
 
-  <header class="site-header">
-    <a class="brand" href="#top" aria-label="BloomWish home">
-      <span class="brand-flower" aria-hidden="true">✿</span>
-      <span>BLOOMWISH</span>
-    </a>
-    <nav class="main-nav" aria-label="Main navigation">
-      <a href="#moments">The story</a>
-      <a href="#card">The card</a>
-      <a href="#adventure">The quest</a>
-      <a href="#create" id="makeYourOwnButton">Make your own</a>
-    </nav>
-    <button class="sound-toggle share-toggle" id="shareWishButton" type="button" aria-label="Share this birthday wish">↗ <span>Share wish</span></button>
-  </header>
-
-  <main id="top">
-    <section class="hero-section" aria-labelledby="heroTitle" data-pin>
-      <div class="hero-pin">
-      <div class="hero-sky" aria-hidden="true">
-        <div class="hero-sun"></div>
-        <div class="hero-cloud cloud-one"></div>
-        <div class="hero-cloud cloud-two"></div>
-        <div class="hero-hill hill-back"></div>
-        <div class="hero-hill hill-front"></div>
-        <div class="hero-field-line"></div>
-      </div>
-      <div class="hero-content page-width">
-        <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-line"></span> A LITTLE EXPERIENCE, MADE FOR SOMEONE SPECIAL</div>
-          <h1 id="heroTitle">A day in <em>full bloom.</em></h1>
-          <p class="hero-description">A little world of sunshine, thoughtful details and unexpected joy. Made to celebrate one very special person.</p>
-          <div class="hero-actions">
-            <a class="button button-gold" href="#card">Open your birthday card <span aria-hidden="true">↗</span></a>
-            <button class="button button-glass" id="heroPlay" type="button">Explore the sunflower world <span aria-hidden="true">→</span></button>
-          </div>
-          <div class="hero-signoff"><span class="signoff-dot"></span> Made with love</div>
-          <div class="hero-meta" aria-label="Experience details">
-            <span><b>01</b> THE FEELING</span><i></i><span><b>02</b> THE NOTE</span><i></i><span><b>03</b> THE QUEST</span>
-          </div>
-        </div>
-
-        <div class="hero-art" aria-label="Illustration of a sunflower in a golden field">
-          <div class="art-orbit orbit-one"></div>
-          <div class="art-orbit orbit-two"></div>
-          <div class="art-spark spark-one">✦</div>
-          <div class="art-spark spark-two">✧</div>
-          <div class="art-sunflower">
-            <svg viewBox="0 0 340 430" role="img" aria-label="A golden sunflower">
-              <defs>
-                <radialGradient id="heroPetal" cx="38%" cy="25%" r="80%"><stop offset="0" stop-color="#fff1a6"/><stop offset=".48" stop-color="#ffd34e"/><stop offset="1" stop-color="#e99a16"/></radialGradient>
-                <radialGradient id="heroCore" cx="34%" cy="28%" r="78%"><stop offset="0" stop-color="#a96c2a"/><stop offset=".55" stop-color="#68401d"/><stop offset="1" stop-color="#3a2718"/></radialGradient>
-                <linearGradient id="heroStem" x1="0" x2="1"><stop stop-color="#255c38"/><stop offset=".5" stop-color="#76a94d"/><stop offset="1" stop-color="#285d37"/></linearGradient>
-              </defs>
-              <ellipse cx="170" cy="404" rx="78" ry="13" fill="#163e2b" opacity=".18"/>
-              <path d="M171 390 C166 315 180 260 169 198" fill="none" stroke="url(#heroStem)" stroke-width="18" stroke-linecap="round"/>
-              <path d="M170 326 C122 274 89 291 76 321 C119 335 146 338 170 326Z" fill="#4d8d48"/>
-              <path d="M172 356 C212 300 253 302 269 330 C228 352 199 362 172 356Z" fill="#5c9b4c"/>
-              <path d="M170 326 Q124 313 86 319 M172 356 Q218 332 257 329" fill="none" stroke="#a9c779" stroke-width="3" opacity=".7"/>
-              <g transform="translate(170 155)">
-                <g fill="url(#heroPetal)" stroke="#e9a52b" stroke-width="1.3">
-                  <ellipse cy="-84" rx="22" ry="62"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(22.5)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(45)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(67.5)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(90)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(112.5)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(135)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(157.5)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(180)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(202.5)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(225)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(247.5)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(270)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(292.5)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(315)"/><ellipse cy="-84" rx="22" ry="62" transform="rotate(337.5)"/>
-                </g>
-                <circle r="69" fill="url(#heroCore)" stroke="#4b2c17" stroke-width="4"/>
-                <g fill="#d8a15b" opacity=".72">
-                  <circle cx="-37" cy="-27" r="3"/><circle cx="-12" cy="-48" r="2.5"/><circle cx="20" cy="-42" r="3"/><circle cx="43" cy="-15" r="2.5"/><circle cx="-48" cy="8" r="2.5"/><circle cx="-22" cy="17" r="3"/><circle cx="11" cy="-7" r="2.5"/><circle cx="37" cy="24" r="3"/><circle cx="-5" cy="42" r="2.5"/><circle cx="-31" cy="43" r="2"/><circle cx="19" cy="47" r="2"/>
-                </g>
-                <path d="M-20 9 Q0 27 20 9" fill="none" stroke="#f7d79a" stroke-width="4" stroke-linecap="round" opacity=".75"/>
-              </g>
-            </svg>
-          </div>
-          <div class="art-note note-top"><span>01</span> sunshine</div>
-          <div class="art-note note-bottom"><span>02</span> little surprises</div>
-        </div>
-      </div>
-      <a class="scroll-cue" href="#moments"><span class="scroll-mouse"></span><span>SCROLL TO DISCOVER</span></a>
-      <div class="hero-index" aria-hidden="true"><span>01</span><i></i><span>03</span></div>
-      </div>
-    </section>
-
-    <section class="statement-section" data-pin aria-label="A note before you begin">
-      <div class="statement-pin">
-        <span class="statement-kicker">BEFORE YOU BEGIN</span>
-        <p class="statement-text" id="statementText">This is not just a message. It is a little world, made only for you. Every detail is here to make you smile.</p>
-      </div>
-    </section>
-
-    <section class="stats-section" aria-label="What is waiting inside">
-      <div class="stats-grid page-width">
-        <div class="stat rv"><b class="stat-num" data-count="1">1</b><span class="stat-unit">letter</span><p>Written only for you.</p></div>
-        <div class="stat rv"><b class="stat-num" data-count="20">20</b><span class="stat-unit">seeds</span><p id="statSeeds">Waiting in the flower field.</p></div>
-        <div class="stat rv"><b class="stat-num stat-inf">∞</b><span class="stat-unit">smiles</span><p>That is the whole plan.</p></div>
-      </div>
-    </section>
-
-    <section class="moments-section section-pad" id="moments" aria-labelledby="momentsTitle">
-      <div class="moments-heading page-width">
-        <div class="section-kicker">A WORLD IN THREE LITTLE CHAPTERS <span>✦</span></div>
-        <div class="moments-heading-row">
-          <h2 id="momentsTitle">More than a greeting.<br><em>A moment to remember.</em></h2>
-          <p>Every detail has a little purpose: to make you smile, slow down, make a wish and enjoy the day.</p>
-        </div>
-      </div>
-      <div class="moments-grid page-width">
-        <article class="moment-card moment-card-main story-reveal">
-          <div class="moment-visual moment-visual-field" aria-hidden="true">
-            <div class="moment-sun"></div><div class="moment-horizon"></div>
-            <div class="moment-flower moment-flower-large"></div>
-            <div class="moment-flower moment-flower-small"></div>
-            <span class="moment-visual-label">A LITTLE SUNSHINE</span>
-            <span class="moment-visual-number">01</span>
-          </div>
-          <div class="moment-copy"><span class="moment-kicker">CHAPTER 01 / THE FEELING</span><h3>Find your own<br><em>sunny place.</em></h3><p>A golden field, a quiet moment and a whole lot of warmth — the day begins here.</p></div>
-        </article>
-        <div class="moment-stack">
-          <article class="moment-card moment-card-note story-reveal">
-            <div class="moment-visual moment-visual-note" aria-hidden="true"><div class="mini-letter"><span>FOR SOMEONE SPECIAL</span><b>With love,</b><i>✿</i></div><span class="moment-visual-number">02</span></div>
-            <div class="moment-copy"><span class="moment-kicker">CHAPTER 02 / THE NOTE</span><h3>A wish, written<br>just for you.</h3><p>Open the card and discover the little message waiting inside.</p></div>
-          </article>
-          <article class="moment-card moment-card-quest story-reveal">
-            <div class="moment-visual moment-visual-quest" aria-hidden="true"><div class="quest-sun"></div><div class="quest-road"></div><div class="quest-seed seed-one"></div><div class="quest-seed seed-two"></div><span class="moment-visual-number">03</span></div>
-            <div class="moment-copy"><span class="moment-kicker">CHAPTER 03 / THE QUEST</span><h3>Let the adventure<br>begin.</h3><p>Explore the field, collect the seeds and unlock the final surprise.</p></div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="birthday-section section-pad" id="card" aria-labelledby="cardTitle">
-      <div class="section-heading page-width">
-        <div class="section-kicker">CHAPTER 02 / THE BIRTHDAY NOTE <span>✦</span></div>
-        <h2 id="cardTitle">A message, <em>kept just for you.</em></h2>
-        <p>Some wishes deserve more than a notification. Take a moment, open your card and let the celebration begin.</p>
-      </div>
-
-      <div class="card-layout page-width">
-        <div class="card-side-copy">
-          <div class="side-number">02 <span>— THE BIRTHDAY NOTE</span></div>
-          <h3>Open it slowly.<br><em>Make a wish.</em></h3>
-          <p>Turn the cover, read your note, and tap each little candle to make your birthday wish.</p>
-          <div class="card-instruction"><span class="instruction-icon">✧</span><span>The candles are waiting for you.</span></div>
-        </div>
-
-        <div class="card-stage" data-view>
-          <div class="card-halo" aria-hidden="true"></div>
-          <div class="birthday-card" id="birthdayCard">
-            <div class="card-inside">
-              <div class="letter-paper">
-                <div class="letter-topline"><span>HAPPY BIRTHDAY</span><span>✿</span></div>
-                <p class="letter-greeting">Dear someone special,</p>
-                <p class="letter-message">Your message will appear here, written especially for someone you care about.</p>
-                <p class="letter-message">Wishing you a year of loud laughter, good food, big wins and plenty of sunny, happy days.</p>
-                <div class="letter-signature">With love, someone who cares</div>
-                <div class="cake-area" id="cakeArea">
-                  <div class="cake-illustration" aria-label="A birthday cake with twelve candles">
-                    <div class="cake-plate"></div>
-                    <div class="cake-bottom"><span class="cake-drip"></span><i class="cake-berry berry-one"></i><i class="cake-berry berry-two"></i><i class="cake-berry berry-three"></i></div>
-                    <div class="cake-top"><span class="top-drip"></span><span class="cake-flower">✿</span></div>
-                    <div class="candle-row" id="candles" aria-label="Birthday candles"></div>
-                  </div>
-                </div>
-                <div class="occasion-moment" id="occasionMoment" hidden>
-                  <div class="occasion-moment-orbit" aria-hidden="true"></div>
-                  <div class="occasion-moment-symbol" id="occasionMomentSymbol" aria-hidden="true">♡</div>
-                  <div class="occasion-moment-kicker" id="occasionMomentKicker">A LITTLE ANNIVERSARY THOUGHT</div>
-                  <p id="occasionMomentQuote">Every year with you adds another beautiful page to our favourite story.</p>
-                </div>
-                <p class="candle-tip" id="candleTip" aria-live="polite">Tap the flames to blow them out</p>
-                <div class="letter-footer">A DAY FULL OF SUNSHINE <span>✦</span></div>
-              </div>
-            </div>
-            <div class="card-cover" id="cardCover">
-              <div class="cover-front">
-                <div class="cover-corner corner-top">✦</div>
-                <div class="cover-flower" aria-hidden="true">
-                  <svg viewBox="0 0 180 180"><g fill="#ffd45a" stroke="#e7a62b" stroke-width="1.5"><ellipse cx="90" cy="25" rx="15" ry="37"/><ellipse cx="90" cy="25" rx="15" ry="37" transform="rotate(45 90 90)"/><ellipse cx="90" cy="25" rx="15" ry="37" transform="rotate(90 90 90)"/><ellipse cx="90" cy="25" rx="15" ry="37" transform="rotate(135 90 90)"/><ellipse cx="90" cy="25" rx="15" ry="37" transform="rotate(180 90 90)"/><ellipse cx="90" cy="25" rx="15" ry="37" transform="rotate(225 90 90)"/><ellipse cx="90" cy="25" rx="15" ry="37" transform="rotate(270 90 90)"/><ellipse cx="90" cy="25" rx="15" ry="37" transform="rotate(315 90 90)"/></g><circle cx="90" cy="90" r="34" fill="#65401e"/><circle cx="90" cy="90" r="27" fill="#8c5726"/><g fill="#e7bd75"><circle cx="77" cy="80" r="2.5"/><circle cx="95" cy="72" r="2"/><circle cx="107" cy="89" r="2.5"/><circle cx="84" cy="102" r="2"/><circle cx="100" cy="108" r="2"/></g></svg>
-                </div>
-                <div class="cover-label">A SUNNY CARD FOR</div>
-                <div class="cover-name">Someone special</div>
-                <div class="cover-prompt">OPEN YOUR LITTLE SURPRISE <span>↓</span></div>
-                <div class="cover-corner corner-bottom">✦</div>
-              </div>
-              <div class="cover-back"></div>
-            </div>
-          </div>
-          <div class="card-controls">
-            <button class="button button-gold" id="openCard" type="button">Open the card <span>↗</span></button>
-            <button class="button button-light" id="closeCard" type="button" hidden>Close card</button>
-            <button class="button button-light" id="againCard" type="button" hidden>Read it again ↻</button>
-          </div>
-          <div class="card-shadow-note">A LITTLE NOTE, MADE WITH CARE</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="adventure-section section-pad" id="adventure" aria-labelledby="adventureTitle">
-      <div class="adventure-backdrop" aria-hidden="true">
-        <div class="adventure-sun"></div>
-        <div class="adventure-ridge ridge-one"></div>
-        <div class="adventure-ridge ridge-two"></div>
-      </div>
-      <div class="adventure-content page-width">
-        <div class="adventure-copy">
-          <div class="section-kicker section-kicker-light">CHAPTER 03 / THE INTERACTIVE EXPERIENCE <span>✦</span></div>
-          <div class="adventure-number">03 <span>— THE SUNFLOWER QUEST</span></div>
-          <h2 id="adventureTitle">Your next chapter is <em>waiting.</em></h2>
-          <p>Race through three fully rendered 3D worlds, switch lanes, jump over fallen trunks, slide beneath wooden gates and collect glowing sun tokens. Collect seeds, celebrate each milestone and keep the flower adventure going.</p>
-          <ul class="feature-list">
-            <li><span>✦</span> True 3D third-person camera and smooth three-lane movement</li>
-            <li><span>✦</span> Jump, slide, dodge and collect glowing sun tokens</li>
-            <li><span>✦</span> Whispering Woods, Sunlit Village and Frostpeak Pass</li>
-            <li><span>✦</span> Shields, petal magnets, combo scoring and three hearts</li>
-          </ul>
-          <button class="button button-gold adventure-launch" id="launchGame" type="button">Enter the sunflower world <span>→</span></button>
-          <div class="control-hint">KEYBOARD: ← → MOVE · SPACE JUMP · ↓ SLIDE</div>
-        </div>
-        <div class="adventure-preview" aria-hidden="true" data-view>
-          <div class="preview-frame">
-            <div class="preview-sky"></div>
-            <div class="preview-sun"></div>
-            <div class="preview-cloud preview-cloud-a"></div>
-            <div class="preview-cloud preview-cloud-b"></div>
-            <div class="preview-hills"></div>
-            <div class="preview-road"><span></span><span></span></div>
-            <div class="preview-flower flower-a">✿</div>
-            <div class="preview-flower flower-b">✿</div>
-            <div class="preview-runner">
-              <div class="runner-petals"></div><div class="runner-face"><i></i><i></i><b></b></div><div class="runner-stem"></div><div class="runner-leaf leaf-a"></div><div class="runner-leaf leaf-b"></div>
-            </div>
-            <div class="preview-seed seed-a">✦</div><div class="preview-seed seed-b">✦</div>
-            <div class="preview-rock"></div>
-            <div class="preview-hud"><span>🌻 08 SEEDS</span><span>BEST 1,240</span></div>
-          </div>
-          <div class="preview-caption"><span class="caption-dot"></span> THE GOLDEN FIELD IS WAITING</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="finale-section" aria-labelledby="finaleTitle">
-      <div class="finale-glow" aria-hidden="true"></div>
-      <div class="finale-content page-width">
-        <div class="finale-mark">✿</div>
-        <div class="section-kicker">A LITTLE SOMETHING TO TAKE WITH YOU</div>
-        <h2 id="finaleTitle">May your year be<br><em>full of beautiful things.</em></h2>
-        <p>More laughter. More beautiful surprises. More reasons to smile.</p>
-        <a class="finale-link" href="#top">BACK TO THE BEGINNING <span>↑</span></a>
-        <div class="finale-signature">With love, someone who cares</div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <a class="brand footer-brand" href="#top"><span class="brand-flower">✿</span><span>BLOOMWISH</span></a>
-    <p>May your days always find the sunshine. <span>✦</span></p>
-    <div class="footer-credit">A FREE SPECIAL-DAY TEMPLATE · <a href="#create" id="createAnotherWish">MAKE YOUR OWN WISH ↗</a></div>
-  </footer>
-
+  <!-- ==================== Flower run ==================== -->
   <div class="game-modal" id="gameModal" hidden role="dialog" aria-modal="true" aria-labelledby="gameTitle">
     <div class="game-shell">
       <div class="game-topbar">
-        <div class="game-brand"><span>✿</span><div><strong>SUNFLOWER WORLD RUN</strong><small>A LITTLE FLOWER ADVENTURE</small></div></div>
+        <strong class="game-brand" id="gameBrand">Flower run</strong>
         <div class="game-hud" id="gameHud" hidden>
-          <div class="hud-stat"><small>SEEDS</small><strong id="seedCount">00 <i>COLLECTED</i></strong></div>
-          <div class="hud-progress"><div class="hud-progress-track"><span id="seedProgress"></span></div><small>NEXT 20</small></div>
-          <div class="hud-stat hud-lives"><small>HEARTS</small><strong id="lifeCount" aria-label="3 hearts">♥ ♥ ♥</strong></div>
-          <div class="hud-stat hud-combo"><small>STREAK</small><strong id="comboCount">—</strong></div>
-          <div class="hud-stat hud-score"><small>SCORE</small><strong id="scoreCount">0000</strong></div>
+          <div class="hud-stat"><small>Seeds</small><strong id="seedCount">0</strong></div>
+          <div class="hud-progress"><div class="hud-progress-track"><span id="seedProgress"></span></div><small id="seedNext">Next party at 20</small></div>
+          <div class="hud-stat hud-lives"><small>Hearts</small><strong id="lifeCount" aria-label="3 hearts">♥ ♥ ♥</strong></div>
+          <div class="hud-stat hud-combo"><small>Streak</small><strong id="comboCount">0</strong></div>
+          <div class="hud-stat hud-score"><small>Score</small><strong id="scoreCount">0</strong></div>
         </div>
         <div class="game-top-actions">
-          <button class="game-icon-button" id="pauseGame" type="button" aria-label="Pause game" hidden>Ⅱ</button>
-          <button class="game-icon-button" id="exitGame" type="button" aria-label="Exit game">×</button>
+          <button class="game-icon-button" id="pauseGame" type="button" aria-label="Pause game" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+          </button>
+          <button class="game-icon-button" id="exitGame" type="button" aria-label="Close game">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg>
+          </button>
         </div>
       </div>
       <div class="game-viewport">
-        <div class="game-zone-label" id="zoneLabel">SUNRISE MEADOW</div>
-        <button class="game-sound" id="gameSound" type="button">♫ Mute</button>
+        <div class="game-zone-label" id="zoneLabel">Sunrise meadow</div>
+        <button class="game-sound" id="gameSound" type="button">Mute</button>
         <div class="game-power-status" id="powerStatus" aria-live="polite"></div>
         <div class="game-toast" id="gameToast" aria-live="polite" aria-atomic="true"></div>
-        <canvas id="gameCanvas" aria-label="Sunflower World Run, a 3D third-person runner. Collect 20 sun tokens, switch lanes, jump over logs and stumps, slide beneath low gates, avoid crates and ice walls, and collect shield and magnet power-ups. Use arrow keys, Space to jump, Down to slide, or swipe on mobile."></canvas>
-        <div class="game-overlay game-intro" id="gameIntro">
-          <div class="overlay-sparkle">✦</div>
-          <div class="overlay-kicker" id="gameOccasionKicker">A LITTLE BIRTHDAY QUEST</div>
-          <h2 id="gameTitle">Run beyond the <em>sunny world.</em></h2>
-          <p>Race through enchanted woods, a lantern-lit village and a frozen mountain pass. Switch lanes, jump, slide and collect glowing seeds and celebrate every milestone along the way.</p>
-          <div class="intro-controls"><span>← → <small>CHANGE LANES</small></span><span>SPACE ↑ <small>JUMP</small></span><span>↓ <small>SLIDE</small></span><span>✦ <small>COLLECT TOKENS</small></span></div>
-          <button class="button button-gold" id="startGame" type="button">Start the adventure <span>→</span></button>
+        <canvas id="gameCanvas" aria-label="Flower run, a side-scrolling game. Tap or press Space to jump over rocks and logs, press Down or swipe down to slide under branches, and collect seeds."></canvas>
+        <div class="game-overlay" id="gameIntro">
+          <h2 id="gameTitle">Ready to run?</h2>
+          <p>Jump over rocks and logs, slide under low branches and collect seeds.</p>
+          <dl class="keys">
+            <div><dt>Jump</dt><dd>Tap, or Space</dd></div>
+            <div><dt>Slide</dt><dd>Swipe down, or the Down key</dd></div>
+          </dl>
+          <button class="btn" id="startGame" type="button">Start running</button>
         </div>
-        <div class="game-overlay game-pause" id="gamePause" hidden>
-          <div class="overlay-kicker">TAKE YOUR TIME</div><h2>Adventure <em>paused.</em></h2><p>The sunflower field will wait right here. Catch your breath, then jump back in.</p>
-          <button class="button button-gold" id="resumeGame" type="button">Keep playing <span>→</span></button>
+        <div class="game-overlay" id="gamePause" hidden>
+          <h2>Paused</h2>
+          <button class="btn" id="resumeGame" type="button">Keep running</button>
           <button class="text-button" id="restartFromPause" type="button">Start over</button>
         </div>
-        <div class="game-overlay game-result" id="gameResult" hidden>
-          <div class="result-flower">✿</div><div class="overlay-kicker" id="resultKicker">A SUNNY LITTLE VICTORY</div>
-          <h2 id="resultTitle">You did it, <em>flower friend!</em></h2>
-          <p id="resultMessage">Twenty sunflower seeds and a field full of sunshine. Happy birthday!</p>
-          <div class="result-stats"><span><small>SEEDS</small><strong id="resultSeeds">0 total</strong></span><span><small>SCORE</small><strong id="resultScore">2000</strong></span><span><small>BEST</small><strong id="resultBest">2000</strong></span></div>
-          <p class="result-fact" id="resultFact">🌻 Did you know? A sunflower head is made up of many tiny flowers.</p>
-          <button class="button button-gold" id="playAgain" type="button">Play again <span>↻</span></button>
-          <button class="text-button" id="backToBirthday" type="button">Back to the birthday page</button>
+        <div class="game-overlay" id="gameResult" hidden>
+          <h2 id="resultTitle">Good run!</h2>
+          <p id="resultMessage"></p>
+          <dl class="result-stats">
+            <div><dt>Seeds</dt><dd id="resultSeeds">0</dd></div>
+            <div><dt>Score</dt><dd id="resultScore">0</dd></div>
+            <div><dt>Best</dt><dd id="resultBest">0</dd></div>
+          </dl>
+          <p class="result-fact" id="resultFact"></p>
+          <button class="btn" id="playAgain" type="button">Run again</button>
+          <button class="text-button" id="backToBirthday" type="button">Back to the wish</button>
         </div>
         <div class="mobile-game-controls" id="mobileControls" hidden>
-          <button type="button" id="moveLeft" aria-label="Move left">←</button>
-          <button type="button" id="slideButton" class="slide-button" aria-label="Slide">SLIDE</button>
-          <button type="button" id="jumpButton" class="jump-button">JUMP</button>
-          <button type="button" id="moveRight" aria-label="Move right">→</button>
+          <button type="button" id="slideButton">Slide</button>
+          <button type="button" id="jumpButton" class="jump-button">Jump</button>
         </div>
       </div>
-      <div class="game-footer"><span>SWITCH LANES · JUMP · SLIDE · COLLECT SUN TOKENS</span><span>MADE FOR SOMEONE SPECIAL <i>✦</i></span></div>
     </div>
   </div>
-  <div class="bloomwish-toast" id="bloomwishToast" role="status" aria-live="polite"></div>
+
+  <div class="toast" id="bloomwishToast" role="status" aria-live="polite"></div>
+  <noscript><p class="no-js">BloomWish needs JavaScript to grow the garden. Please turn it on and reload.</p></noscript>
 </body>
 </html>

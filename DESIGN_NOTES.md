@@ -1,27 +1,11 @@
-# BloomWish design notes
+# Design notes
 
-## Product direction
-A premium, simple special-day template builder inspired by the original Farhana birthday experience. Visitors choose an occasion and favourite flower; a generated share link opens an occasion-specific celebration page. Birthday pages retain the cake and candle interaction, while non-birthday pages show a themed quote moment.
+**The page is the garden.** You write in the sky and flowers grow below. The person who opens the link gets a seed packet; tearing it open plants the same garden around their name. There is no separate preview, because the page you are writing on is the preview.
 
-## User flow
-1. Fill To and From.
-2. Choose an occasion, or name a custom special day.
-3. Write a message or cycle through occasion-specific suggested quotes and insert one.
-4. Choose one of eight favourite flowers.
-5. Preview the occasion palette, flower artwork and wish card live.
-6. Create a shareable URL.
-7. Share it; the recipient sees the personalized special-day page.
+**Colour.** Two flat colours per wish: a sky and the words on it. Each flower gets a sky that makes it stand out (sunflowers on pink, daisies on coral, lilies on deep green). Occasions such as Eid and New Year have a night sky with fireflies. Buttons swap the same two colours. All pairs pass 4.5 to 1.
 
-## Theme system
-Each flower theme defines accent colors, dark background colors, paper colors, glow, petal palette, flower glyph and SVG petal geometry. The browser applies these as CSS variables and regenerates the flower artwork. Occasion palettes are layered over the flower palette: the flower selection controls the floral illustration, while the occasion selection controls the overall mood, headings, card labels and suggested copy. The runner's flower character uses the selected petal palette too.
+**Lettering.** Anek Bangla for the interface and the default wish, because it has Bangla and Latin letters drawn as one family. It also gets wider and narrower: `fitName()` stretches the name so "Mim" and "Md. Tanjilur Rahman Khan" both fill the page.
 
-## Technical architecture
-Vanilla HTML, CSS and JavaScript. The payload is encoded into a URL hash, so each generated wish is self-contained and can be hosted on GitHub Pages without server-side storage. Names and messages are assigned with textContent. The share payload is length-limited and the flower id is allowlisted.
+**Motion.** Movement answers something you did: flowers regrow when you pick one, lean away from your finger, and come up where the seeds land. With reduced motion on, everything simply appears.
 
-## Scope
-The original Farhana repository is not overwritten. BloomWish is packaged as a separate repository so the personal site remains intact.
-
-
-## User-selected visual styling and occasion music
-
-The selected flower controls floral artwork. The selected occasion provides the default page mood and its own original music. Visitors may override the occasion colours with one of seven curated palettes and select one of five font pairings. These settings are serialized into the share URL so the recipient sees the creator's chosen styling. Background music is generated locally through the Web Audio API, remains opt-in, and changes when the selected occasion changes.
+**The wish, in order.** Packet, name, letter, candles (or a thought), flower run, night garden. The letter is the second screen, because it is the reason for the page.
