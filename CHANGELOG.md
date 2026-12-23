@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.1.0: real flowers, butterflies, day into night
+- All 8 flowers now look real. They grow from bud to bloom when the seed packet is opened.
+- The garden has depth, wind, real grass, clouds, sun, moon and stars.
+- Day turns into night on the way down the wish page.
+- Four kinds of butterflies: real ones, ink on the letter, a blue flame from the candles, and light trails at night.
+- Every occasion is a picture button at the top of the page, so nothing is hidden in the sentence any more.
+- A cream cake with the chosen flower on it. When the last candle goes out, it gets dark and the wish flies away.
+- Candles in the back row are easy to put out.
+- New pictures are made by the scripts in `tools/pictures`. Links people already sent still open.
+
 ## 2.0.0: new look and short links
 - New design for the whole site: a living garden, flat colour skies, one-screen wish maker, seed packet opening. The wish page went from about 9,500 to 4,200 pixels tall, and the letter is now the second screen.
 - Short links such as `is.gd/8f1bHO`, made by the free is.gd shortener. No key, no setup.

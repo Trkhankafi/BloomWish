@@ -7,5 +7,6 @@ Contributions are welcome. Please keep the site easy to host and free of paid se
 - The site must keep working on plain static hosting, and without any shortener. `_worker.js` stays optional. No analytics, sign-in or API keys.
 - Keep `PRIVACY.md` true when links or storage change.
 - Do not change the lists, primer or numbers in `js/links.js`: links people already sent depend on them.
+- Keep pictures small: WebP, and no larger than they are shown on a phone with a sharp screen.
 - Try a wish link in a private browser window, on a phone size, with the keyboard, and with reduced motion on.
 - Run the tests: `for t in tests/test-*.js; do node "$t"; done`

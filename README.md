@@ -6,11 +6,12 @@ Free, open source, no account needed. Plain HTML, CSS and JavaScript with no bui
 
 ## What it does
 
-- **One screen to make a wish.** The sentence is the form: "A birthday wish for ___ from ___". The page changes colour and the garden regrows as you choose.
+- **One screen to make a wish.** Pick the occasion from the pictures on top, then fill in the sentence: "A birthday wish for ___ from ___". The page changes colour and the garden regrows as you choose.
 - **16 occasions**: birthday, anniversary, wedding, engagement, Valentine's Day, graduation, Friendship Day, Mother's Day, Father's Day, new baby, congratulations, thank you, Eid, New Year, just because, and one you name yourself.
-- **8 flowers, 7 colour sets, 5 kinds of lettering.** Bangla and English both look right in all of them.
+- **8 flowers that look real**, from bud to bloom, in a meadow that moves with the wind. 7 colour sets, 5 kinds of lettering. Bangla and English both look right in all of them.
+- **Butterflies with a place of their own**: real-looking ones by day, an ink one on the letter, a blue flame that rises when the candles go out, and ones that leave trails of light at night.
 - **Music**: a tune for every occasion, four calm ones, or a YouTube song.
-- **For the person who opens it**: the seed packet, their name in the garden, your letter, a cake with twelve candles to blow out (or a thought, for other occasions), a small flower run game, and a night garden at the end.
+- **For the person who opens it**: the seed packet, their name in the garden, your letter on the grass, a cake with twelve candles to blow out at dusk (or a thought, for other occasions), a small flower run game, and the garden at night.
 
 ## Links
 
@@ -49,19 +50,27 @@ _routes.json        which addresses go through _worker.js
 js/choices.js       flowers, occasions, colours, lettering, music
 js/wish-maker.js    the form, and showing a wish
 js/links.js         packing a wish into a link, and making it short
-js/garden.js        the living garden
-js/flowers.js       the flower drawings
+js/garden.js        the meadow: flowers, grass, wind, day and night
+js/butterflies.js   the butterflies
+js/pictures.js      sizes of the pictures (made by tools/pictures/pack.py)
 js/main.js          music, candles, petals
 js/music.js         the calm tunes
 js/youtube.js       YouTube songs
-js/game.js, js/game-art.js   flower run
+js/game.js, js/game-art.js, js/flowers.js   flower run
+img/                all pictures
+tools/pictures/     the scripts that made them
 ```
 
 ## Change it
 
 - Flowers, occasions, suggested messages, colours and lettering are all in `js/choices.js`.
 - When you add one, also add its id at the **end** of the matching list in `js/links.js`. Never reorder those lists or change the text below them: links people already sent are read with them.
+- A new flower also needs pictures. `tools/pictures/README.md` shows how they are made.
 - The tests check that both files match and that words stay readable on every colour.
+
+## Pictures
+
+Every flower, butterfly, cloud, cake and button picture was made for this site with the scripts in `tools/pictures` (Blender and Python). No photos or stock art. They are under the same license.
 
 ## License
 

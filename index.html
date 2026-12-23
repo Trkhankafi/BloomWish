@@ -15,40 +15,45 @@
   <!-- Filled in by _worker.js when short links are available. To make short links from
        another host (such as GitHub Pages), put https://YOUR-SITE.pages.dev/api/wish here. -->
   <meta name="bloomwish-api" content="">
-  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="img/icon.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,100..800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Pacifico&family=Playfair+Display:ital,wght@0,500;0,800;1,600&display=swap">
-  <link rel="stylesheet" href="./styles.css?v=3">
+  <link rel="stylesheet" href="./styles.css?v=4">
   <script type="application/json" id="wishData"></script>
-  <script src="./js/flowers.js?v=3" defer></script>
-  <script src="./js/garden.js?v=3" defer></script>
-  <script src="./js/links.js?v=3" defer></script>
-  <script src="./js/youtube.js?v=3" defer></script>
-  <script src="./js/choices.js?v=3" defer></script>
-  <script src="./js/wish-maker.js?v=3" defer></script>
-  <script src="./js/music.js?v=3" defer></script>
-  <script src="./js/main.js?v=3" defer></script>
-  <script src="./js/game-art.js?v=3" defer></script>
-  <script src="./js/game.js?v=3" defer></script>
+  <script src="./js/flowers.js?v=4" defer></script>
+  <script src="./js/pictures.js?v=4" defer></script>
+  <script src="./js/butterflies.js?v=4" defer></script>
+  <script src="./js/garden.js?v=4" defer></script>
+  <script src="./js/links.js?v=4" defer></script>
+  <script src="./js/youtube.js?v=4" defer></script>
+  <script src="./js/choices.js?v=4" defer></script>
+  <script src="./js/wish-maker.js?v=4" defer></script>
+  <script src="./js/music.js?v=4" defer></script>
+  <script src="./js/main.js?v=4" defer></script>
+  <script src="./js/game-art.js?v=4" defer></script>
+  <script src="./js/game.js?v=4" defer></script>
 </head>
 <body class="builder-view">
+  <!-- Someone with a wish link must not see the form for a moment first. -->
+  <script>if (/^#(wish=|[45])/.test(location.hash) || document.getElementById('wishData').textContent.trim()) document.body.className = 'is-waiting';</script>
 
   <!-- ==================== Make a wish ==================== -->
   <section class="maker" id="wishBuilder">
-    <div class="stars" aria-hidden="true"></div>
+    <div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
     <canvas class="maker-bed" id="makerBed" aria-hidden="true"></canvas>
 
     <header class="maker-top">
       <a class="mark" href="./"><span class="mark-flower" aria-hidden="true"></span>BloomWish</a>
-      <p>Write a wish, pick a flower, send the link. They open it and it blooms. Free, no account needed.</p>
+      <p><span>Write a wish, pick a flower, send the link. They open it and it blooms.</span> Free, no account needed.</p>
     </header>
     <h1 class="sr-only">Make a wish page that blooms</h1>
 
     <form class="maker-form" id="wishForm" novalidate>
+      <div class="occasions" id="occasionChoices" role="radiogroup" aria-label="What are you celebrating?"></div>
+
       <div class="say">
-        <p class="say-line"><span id="sayArticle">A</span>
-          <span class="say-field say-pick"><select id="wishOccasion" name="occasion" aria-label="What are you celebrating?"></select></span> wish</p>
+        <p class="say-line"><span><span id="sayArticle">A</span> <span id="sayOccasion">birthday</span> wish</span></p>
         <p class="say-line" id="customOccasionField" hidden><label for="customOccasion">to celebrate</label>
           <span class="say-field"><input id="customOccasion" name="customOccasion" type="text" maxlength="45" placeholder="your new job" autocomplete="off"></span></p>
         <p class="say-line"><label for="wishTo">for</label>
@@ -144,7 +149,7 @@
     </div>
 
     <section class="hero" id="hero">
-      <div class="stars" aria-hidden="true"></div>
+      <div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
       <h1 class="hero-words" id="heroWords"><span class="hero-greeting" id="heroGreeting">Happy birthday</span> <span class="hero-name" id="heroName">you</span></h1>
       <canvas class="hero-bed" id="heroBed" aria-hidden="true"></canvas>
       <button class="packet" id="openWish" type="button">
@@ -166,21 +171,18 @@
         <p class="paper-hello" id="letterHello">Dear you,</p>
         <p class="paper-text" id="letterText"></p>
         <p class="paper-bye">With love,<br><span id="letterFrom"></span></p>
+        <canvas class="paper-ink" id="paperInk" aria-hidden="true"></canvas>
       </div>
     </section>
 
     <section class="cake-scene" id="cakeScene" aria-labelledby="cakeTitle">
+      <svg class="lights" viewBox="0 0 1600 210" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><radialGradient id="bulb"><stop offset="0" stop-color="#fffbe6"/><stop offset=".10" stop-color="#ffe9a8"/><stop offset=".20" stop-color="#ffc766" stop-opacity=".62"/><stop offset=".5" stop-color="#ff9f45" stop-opacity=".16"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/></radialGradient></defs><path id="lightWire" d="M-20 20Q270 190 540 62T1060 74T1620 14"/><g id="lightBulbs"></g></svg>
       <h2 id="cakeTitle">Now blow out your candles</h2>
       <p class="cake-tip" id="candleTip" aria-live="polite">Swipe across them, or tap one at a time.</p>
       <div class="cake" id="cake">
+        <img class="cake-art" src="./img/cake.webp?v=4" alt="" width="1120" height="800" loading="lazy" decoding="async" draggable="false">
         <div class="candles" id="candles" role="group" aria-label="Birthday candles"></div>
-        <svg class="cake-art" viewBox="0 0 560 330" aria-hidden="true">
-          <ellipse class="plate" cx="280" cy="296" rx="268" ry="26"/>
-          <path class="sponge" d="M58 168v104c0 18 100 32 222 32s222-14 222-32V168z"/>
-          <path class="sponge-line" d="M58 226c20 17 112 28 222 28s202-11 222-28"/>
-          <path class="icing" d="M58 166C58 186 64 236 82 236S107 214 107 194C107 194 113 219 131 219S157 197 157 198C157 198 163 230 180 230S206 208 206 192C206 192 212 216 230 216S255 194 255 192C255 192 261 237 279 237S305 215 305 198C305 198 311 221 328 221S354 199 354 194C354 194 360 232 378 232S403 210 403 190C403 190 409 218 427 218S453 196 453 197C453 197 459 228 476 228S502 206 502 166z"/>
-          <ellipse class="icing-top" cx="280" cy="166" rx="222" ry="34"/>
-        </svg>
+        <img class="cake-art cake-front" src="./img/cake-front.webp?v=4" alt="" width="1120" height="800" loading="lazy" decoding="async" draggable="false">
         <span class="cake-flower" id="cakeFlower" aria-hidden="true"></span>
       </div>
       <div class="cloth" aria-hidden="true"></div>
@@ -188,19 +190,20 @@
 
     <section class="thought" id="thought" hidden>
       <p id="thoughtText"></p>
+      <div class="thought-things" id="thoughtThings" aria-hidden="true"></div>
     </section>
 
     <section class="run" id="adventure" aria-labelledby="runTitle">
-      <canvas class="run-picture" id="runPicture" aria-hidden="true"></canvas>
       <div class="run-words">
         <h2 id="runTitle">Take it for a run</h2>
         <p id="runText">Jump the logs, duck the branches and collect seeds.</p>
         <button class="btn" id="launchGame" type="button">Play flower run</button>
       </div>
+      <div class="run-screen"><canvas class="run-picture" id="runPicture" aria-hidden="true"></canvas></div>
     </section>
 
     <section class="finale" id="finale">
-      <div class="stars" aria-hidden="true"></div>
+      <div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
       <h2 id="finaleTitle">May your year be full of beautiful things.</h2>
       <p class="finale-from">With love, <span id="finaleFrom"></span></p>
       <div class="finale-actions">
