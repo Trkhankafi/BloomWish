@@ -1,41 +1,31 @@
 /*
- * BloomWish garden: a living flower bed on a canvas, planted with the chosen
- * flower (drawings come from flowers.js). No libraries.
+ * BloomWish garden: a meadow of real-looking flowers on a canvas. The flowers are
+ * pictures (img/flowers), sizes are in pictures.js, butterflies in butterflies.js.
  *
  *   const bed = BloomGarden.create(canvas, { flower: 'rose' });
  *   bed.plant({ flower: 'lily', night: true });   // swap flowers, regrow
  *   bed.sow(x, y);                                // drop seeds, then grow
+ *
+ * Like a photo with a low camera: far flowers are a soft blur, the middle row is a
+ * little out of focus, the front row is sharp and moves in the wind.
  */
 (() => {
   'use strict';
 
+  const PICS = window.BloomPictures.flowers;
+  const Fly = window.BloomButterflies;
+  const VERSION = '?v=4';
   const TAU = Math.PI * 2;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const smooth = (lo, hi, v) => { const t = clamp((v - lo) / (hi - lo), 0, 1); return t * t * (3 - 2 * t); };
   const outCubic = (t) => 1 - Math.pow(1 - t, 3);
-  const outBack = (t) => 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2);
+  const outBack = (t) => 1 + 2.1 * Math.pow(t - 1, 3) + 1.1 * Math.pow(t - 1, 2);
 
-  const DAY = { hills: ['#c4e38f', '#86cc6c', '#46ad5b'], lawn: '#2f9a51', stem: '#4a9a45', edge: '#2a6b35', leaf: '#5fb34e', bark: '#8a5a44', barkEdge: '#5e3a2b' };
-  const NIGHT = { hills: ['#2f6a5c', '#205348', '#174438'], lawn: '#11372d', stem: '#3b7f4d', edge: '#173f2c', leaf: '#3f8a52', bark: '#7a5347', barkEdge: '#3f2820' };
-
-  // Where the stem meets each 200 x 200 head drawing, and how big the head is drawn.
-  const HEADS = {
-    sunflower: { x: 100, y: 100, scale: 1 },
-    rose: { x: 100, y: 104, scale: .86 },
-    tulip: { x: 100, y: 164, scale: .84, upright: true },
-    lily: { x: 100, y: 100, scale: 1 },
-    lavender: { x: 100, y: 176, scale: .92, upright: true, solo: true, dense: 1.7 },
-    daisy: { x: 100, y: 100, scale: .86 },
-    cherry: { x: 100, y: 100, scale: .5, branch: true }, // small trees with several blossoms
-    hydrangea: { x: 100, y: 128, scale: 1.02 }
-  };
-
-  // Back to front. Sizes are fractions of the bed's unit length.
-  const ROWS = [
-    { hill: 0, ground: .06, size: .062, stem: [.03, .075], gap: .062, bitmap: 64 },
-    { hill: 1, ground: .08, size: .135, stem: [.10, .20], gap: .118, bitmap: 128 },
-    { hill: 2, ground: .10, size: .275, stem: [.26, .50], gap: .205, bitmap: 512 }
-  ];
+  // The colour the grass ends in, for the page below it.
+  const LAWN = { day: '#2c5a1d', night: '#0b1a26' };
+  // How close the plants of each flower stand, as a share of their width.
+  const DENSE = { sunflower: .50, rose: .52, tulip: .62, lily: .60, lavender: .56, daisy: .52, cherry: .58, hydrangea: .56 };
 
   function random(seed) {
     let s = seed >>> 0;
@@ -47,6 +37,110 @@
     };
   }
 
+  // ---------- Pictures ----------
+
+  function sheet(w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+    return c;
+  }
+
+  const cache = new Map();
+  function picture(src) {
+    if (!cache.has(src)) {
+      cache.set(src, new Promise((done) => {
+        const image = new Image();
+        image.onload = () => { const c = sheet(image.width, image.height); c.getContext('2d').drawImage(image, 0, 0); done(c); };
+        image.onerror = () => { cache.delete(src); done(null); };
+        image.src = `./img/${src}.webp${VERSION}`;
+      }));
+    }
+    return cache.get(src);
+  }
+
+  // The same picture by moonlight: less colour, deeper shadows, a cool light on what is pale.
+  function moonlit(from, deep = 1) {
+    if (!from) return null;
+    const c = sheet(from.width, from.height), g = c.getContext('2d');
+    const wash = (mode, alpha, color) => { g.globalCompositeOperation = mode; g.globalAlpha = alpha; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); };
+    g.drawImage(from, 0, 0);
+    wash('saturation', .45, '#808080');
+    g.globalCompositeOperation = 'multiply'; g.globalAlpha = .62; g.drawImage(from, 0, 0);
+    wash('multiply', 1, deep > 1 ? '#40569c' : '#7488c6');
+    g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(from, 0, 0);
+    return c;
+  }
+
+  function smaller(from, k) {
+    if (!from) return null;
+    const c = sheet(from.width * k, from.height * k), g = c.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(from, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  // Far out of focus: shrink, then grow back in small steps so no edges are left.
+  function defocused(from, k) {
+    if (!from) return null;
+    // room around it, so the blur can spread
+    const room = sheet(from.width * 1.36, from.height * 1.36);
+    room.getContext('2d').drawImage(from, from.width * .18, from.height * .18);
+    let c = smaller(smaller(smaller(room, .4), .4), k / .16);
+    for (let i = 0; i < 3; i += 1) {
+      const up = sheet(c.width * 1.8, c.height * 1.8), g = up.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      for (const [x, y] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) { g.globalAlpha = x < 0 && y < 0 ? 1 : .5; g.drawImage(c, x, y, up.width, up.height); }
+      c = up;
+    }
+    return c;
+  }
+
+  // Grass that melts into the ground at its foot, for rows further back.
+  function tuft(from) {
+    if (!from) return null;
+    const g = from.getContext('2d'), fade = g.createLinearGradient(0, from.height * .42, 0, from.height * .94);
+    fade.addColorStop(0, 'rgb(0 0 0 / 0)'); fade.addColorStop(1, 'rgb(0 0 0 / 1)');
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = fade; g.fillRect(0, 0, from.width, from.height);
+    return from;
+  }
+
+  const sets = new Map();
+  function gather(flower, night, opening) {
+    const key = `${flower}:${night}:${opening}`;
+    if (!sets.has(key)) {
+      const meta = PICS[flower];
+      const all = (name) => Promise.all(meta.map((_, i) => picture(name(i + 1))));
+      sets.set(key, Promise.all([
+        all((n) => `flowers/${flower}-${n}`), opening ? all((n) => `flowers/${flower}-${n}-open`) : [],
+        picture(`flowers/${flower}-field`), picture('meadow'), picture('grass')
+      ]).then(([open, blooms, field, meadow, grass]) => {
+        if (open.some((image) => !image)) sets.delete(key); // try again next time
+        const tone = night ? moonlit : (image) => image;
+        return {
+          flower, night, meta,
+          open: open.map((image) => tone(image)), blooms: blooms.map((image) => tone(image)),
+          soft: open.map((image) => tone(smaller(image, .16))), half: open.map((image) => tone(smaller(image, .40))), near: open.slice(0, 2).map((image) => tone(defocused(image, .045))),
+          field: tone(field, 2), meadow: tone(meadow, 2), grass: tone(grass), far: tone(tuft(smaller(grass, .34)), 2)
+        };
+      }));
+    }
+    return sets.get(key);
+  }
+
+  // A soft round light.
+  const lights = {};
+  function light(color) {
+    if (!lights[color]) {
+      const c = sheet(64, 64), g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      r.addColorStop(0, `rgb(${color} / 1)`); r.addColorStop(.16, `rgb(${color} / .75)`); r.addColorStop(.45, `rgb(${color} / .16)`); r.addColorStop(1, `rgb(${color} / 0)`);
+      g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+      lights[color] = c;
+    }
+    return lights[color];
+  }
+
+  // ---------- The garden ----------
+
   class Garden {
     constructor(canvas, options = {}) {
       this.canvas = canvas;
@@ -54,23 +148,26 @@
       this.o = {
         flower: 'sunflower',
         night: false,
-        horizon: .5,          // where the far hill starts, as a share of the canvas height
+        horizon: .5,          // where the far field starts, as a share of the canvas height
+        size: .92,            // how large everything is, as a share of the canvas height
         height: () => 1,      // plant height across the bed, 0 to 1 from left to right
-        butterflies: 3,
-        grown: true,          // false: bare soil until sow() or grow()
+        butterflies: 4,
+        air: [.05, .74],      // where they fly, as shares of the canvas height
+        grown: true,          // false: only grass until sow() or grow()
+        opening: false,       // true: buds open when the garden grows (more to download)
+        near: true,           // big blurred flowers at the edges, close to the camera
+        late: false,          // true: get the pictures only when the visitor comes near
         ...options
       };
-      this.plants = [];
-      this.flyers = [];
-      this.seeds = [];
-      this.sway = 0;
-      this.pointer = null;
-      this.visible = true;
-      this.frame = 0;
-      this.last = 0;
+      Object.assign(this, { plants: [], middle: [], flyers: [], seeds: [], sway: 0, pointer: null, look: 0, visible: true, frame: 0, last: 0, turn: 0, origin: .5, pics: null });
       this.grownAt = this.o.grown ? 0 : Infinity;
-      this.origin = .5;
+      this.back = sheet(1, 1);
+      this.trail = new Fly.Trail();
       this.resize();
+      if (this.o.late && 'IntersectionObserver' in window) {
+        const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { watch.disconnect(); this.asked = true; this.fetch(true); } }, { rootMargin: '150% 0px' });
+        watch.observe(canvas);
+      } else { this.asked = true; this.fetch(true); }
 
       new ResizeObserver(() => this.resize()).observe(canvas);
       if ('IntersectionObserver' in window) {
@@ -78,11 +175,10 @@
         new IntersectionObserver(([entry]) => { this.visible = entry.isIntersecting; this.wake(); }).observe(canvas);
       }
       document.addEventListener('visibilitychange', () => this.wake());
-      window.BloomFlowers.onReady(() => this.paint());
       if (!still) {
         window.addEventListener('pointermove', (event) => {
           const box = canvas.getBoundingClientRect();
-          this.pointer = { x: event.clientX - box.left, y: event.clientY - box.top };
+          this.pointer = { x: event.clientX - box.left, y: event.clientY - box.top, mouse: event.pointerType === 'mouse' };
         }, { passive: true });
         document.addEventListener('pointerleave', () => { this.pointer = null; });
         window.addEventListener('pointerup', (event) => { if (event.pointerType !== 'mouse') this.pointer = null; }, { passive: true });
@@ -91,22 +187,18 @@
     }
 
     // ---- Public ----
-    // Change the flowers (and day or night). They fold away, then grow again.
+    // Change the flowers (and day or night). The old ones sink away, the new ones come up.
     plant({ flower = this.o.flower, night = this.o.night } = {}, from = .5) {
-      const same = flower === this.o.flower;
-      if (same && night === this.o.night) return;
-      this.o.night = night;
-      if (same) { this.lay(); this.paint(); return; }
-      this.o.flower = flower;
-      if (still || this.grownAt === Infinity) { this.lay(); this.paint(); return; }
-      window.clearTimeout(this.swap);
-      this.foldedAt = performance.now();
-      this.swap = window.setTimeout(() => { this.foldedAt = 0; this.lay(); this.grow(from); }, 190);
+      if (!PICS[flower]) flower = 'sunflower';
+      if (flower === this.o.flower && night === this.o.night) return;
+      Object.assign(this.o, { flower, night });
+      if (this.asked) this.fetch(false, from);
     }
 
     grow(from = .5) {
       this.origin = from;
       this.grownAt = still ? 0 : performance.now();
+      this.waiting = !this.pics;   // start counting once the pictures are here
       this.wake();
       this.paint();
     }
@@ -114,6 +206,8 @@
     clear() {
       this.grownAt = Infinity;
       this.seeds = [];
+      this.stale = true;
+      for (const fly of this.flyers) { fly.rest = 0; fly.goal = null; }
       this.paint();
     }
 
@@ -128,57 +222,113 @@
       this.wake();
     }
 
-    get lawn() { return this.colors.lawn; }
-    get colors() { return this.o.night ? NIGHT : DAY; }
+    // ---- Pictures ----
+    fetch(first, from = .5) {
+      const turn = ++this.turn;
+      const { flower, night, opening } = this.o;
+      gather(flower, night, opening).then((pics) => {
+        if (turn !== this.turn) return;
+        const swap = () => {
+          if (turn !== this.turn) return;
+          this.foldedAt = 0;
+          this.use(pics);
+          if (!first && this.grownAt !== Infinity && !still) this.grow(from);
+        };
+        if (first || still || !this.pics || this.pics.flower === pics.flower || this.grownAt === Infinity) { this.foldedAt = 0; this.use(pics); return; }
+        this.foldedAt = performance.now();
+        this.swap = window.setTimeout(swap, 210);
+        this.wake();
+      });
+    }
+
+    use(pics) {
+      this.pics = pics;
+      if (this.waiting) { this.waiting = false; this.grownAt = performance.now(); }
+      else if (this.o.grown && !this.shownOnce && !still) this.grownAt = performance.now(); // they come up on the first visit too
+      this.shownOnce = true;
+      this.lay();
+      this.release();
+      this.wake();
+      this.paint();
+    }
+
+    release() {
+      const kinds = this.o.night ? Fly.NIGHT : Fly.DAY;
+      if (still || this.air === kinds) return;
+      this.air = kinds;
+      this.trail.clear();
+      Fly.load(kinds).then(() => {
+        if (this.air !== kinds) return;
+        const slim = this.w < 700;
+        this.flyers = Array.from({ length: Math.min(this.o.butterflies, slim ? 4 : 9) }, (_, i) => {
+          const far = i % 3 === 2;
+          const fly = new Fly.Flyer(kinds[i % kinds.length], i + 1, this.unit * (slim ? .80 : 1) * (this.o.night ? [.100, .115, .085, .095][i % 4] : far ? .046 : [.088, .074][i % 2]));
+          fly.x = this.w * (.12 + .76 * ((i * .618 + .3) % 1)); fly.y = this.h * (this.o.air[0] + .12 + .16 * (i % 2));
+          return fly;
+        });
+        this.paint();
+      });
+    }
 
     // ---- Layout ----
     resize() {
       const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
       if (!w || !h) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // never more than about 2.6 million pixels, so it stays smooth on big screens
+      const dpr = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2.6e6 / (w * h)) || 1);
       if (w === this.w && h === this.h && dpr === this.dpr) return;
-      Object.assign(this, { w, h, dpr, unit: clamp(Math.min(h * .92, w * 1.25), 260, 760) });
-      this.canvas.width = Math.round(w * dpr);
-      this.canvas.height = Math.round(h * dpr);
+      Object.assign(this, { w, h, dpr, unit: clamp(Math.min(h * this.o.size, w * 1.25), 260, 760) });
+      for (const c of [this.canvas, this.back]) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+      this.trail.resize(w, h);
       this.lay();
       this.paint();
     }
 
-    hill(i, x) {
-      const { h, w, unit } = this;
-      const base = h * this.o.horizon + [0, .17, .40][i] * (h * (1 - this.o.horizon));
-      const u = x / Math.max(w, 700);
-      const wave = [Math.sin(u * 5.2 + .6) * .035, Math.sin(u * 4.1 + 2.6) * .04, Math.sin(u * 3.3 + 4.4) * .03][i];
-      return base + wave * unit;
+    get ground() {
+      const { h, unit } = this, top = h * this.o.horizon;
+      return { top, far: top + (h - top) * .20, near: h - unit * .16, front: h - unit * .035 };
     }
 
     lay() {
-      if (!this.w) return;
-      const rand = random(97);
-      const { w, unit } = this;
-      const head = HEADS[this.o.flower] || HEADS.sunflower;
-      this.plants = [];
-      ROWS.forEach((row, r) => {
-        const gap = row.gap * unit / (r ? head.dense || 1 : 1);
-        const count = Math.ceil(w / gap) + 1;
+      this.stale = true;
+      if (!this.w || !this.pics) return;
+      const rand = random(41);
+      const { w, unit, ground } = this;
+      const { meta, flower } = this.pics;
+      const wide = meta.reduce((sum, m) => sum + m.w, 0) / meta.length, high = meta.reduce((sum, m) => sum + m.h, 0) / meta.length;
+      // screen pixels per picture pixel; low plants such as tulips are shown a little larger
+      const base = unit * (w < 700 ? .00088 : .00102) * clamp((760 / high) ** .8, .92, 1.28);
+      const row = (scale, gapShare, fill) => {
+        const gap = wide * base * scale * gapShare, count = Math.max(2, Math.ceil(w / gap) + 1), out = [];
+        let last = -1;
         for (let i = 0; i < count; i += 1) {
-          const x = (i + (rand() - .5) * .62) * (w / (count - 1));
-          const size = row.size * unit * (.82 + rand() * .36) * head.scale;
-          const lift = r === 2 ? clamp(this.o.height(clamp(x / w, 0, 1)), 0, 1.4) : 1;
-          const stem = (row.stem[0] + rand() * (row.stem[1] - row.stem[0])) * unit * lift;
-          this.plants.push({
-            row: r, x, size, stem, bitmap: row.bitmap,
-            ground: this.hill(row.hill, x) + (row.ground + rand() * .05) * unit,
-            lean: (rand() - .5) * .16 * stem, phase: rand() * TAU, delay: rand() * .25,
-            flip: rand() > .5 ? -1 : 1, tilt: (rand() - .5) * .5, bend: 0, speed: 0,
-            buds: head.branch ? [.42, .54, .64, .73, .82, .91, 1].map((t, k) => ({ t, side: k % 2 ? 1 : -1, reach: (1.25 - t) * (.75 + rand() * .5), turn: rand() * TAU, scale: .68 + rand() * .42 })) : null
-          });
+          let n = Math.floor(rand() * meta.length);
+          if (n === last) n = (n + 1) % meta.length;
+          last = n;
+          out.push(fill((i + (rand() - .5) * .55) * (w / (count - 1)), n, base * scale));
         }
+        return out;
+      };
+      const dense = DENSE[flower] || .56;
+      this.middle = [];
+      [[.05, .30, 1.0], [.30, .40, .95], [.58, .52, 1.0], [.86, .66, 1.35]].forEach(([depth, scale, gap]) => {
+        this.middle.push(...row(scale, dense * gap, (x, n, s) => {
+          const lift = clamp(this.o.height(clamp(x / w, 0, 1)), 0, 1.4), d = depth + (rand() - .5) * .16;
+          return { x, n, depth: d, s: s * (.86 + rand() * .28) * (.80 + .20 * lift), ground: ground.far + (ground.near - ground.far) * d, sink: rand() * .16 + (1 - lift) * .16, flip: rand() > .5 ? -1 : 1, delay: rand() * .3 };
+        }));
       });
-      this.tufts = null;
-      if (!this.flyers.length && !still) {
-        for (let i = 0; i < this.o.butterflies; i += 1) this.flyers.push({ x: w * (.2 + .3 * i), y: this.h * .3, vx: 0, vy: 0, t: i * 2.1, rest: 0, size: unit * (.04 + (i % 2) * .012), goal: null, seed: i });
-      }
+      this.middle.sort((a, b) => a.depth - b.depth);
+      this.plants = row(1, DENSE[flower] || .56, (x, n, s) => {
+        const lift = clamp(this.o.height(clamp(x / w, 0, 1)), 0, 1.4), near = rand();
+        return {
+          x, n, s: s * (.84 + near * .24) * (.64 + .36 * lift), ground: ground.front - (1 - near) * unit * .045, near,
+          sink: clamp((1 - lift) * .34 + rand() * .10, 0, .6), flip: rand() > .68 ? -1 : 1, phase: rand() * TAU, delay: rand() * .3, bend: 0, speed: 0
+        };
+      }).sort((a, b) => a.near - b.near);
+      for (const p of this.plants) { const m = meta[p.n]; p.cut = m.h * (1 - p.sink); p.tall = p.cut * p.s; }
+      this.close = this.o.near && w > 900 ? [{ x: w * .012, n: 0, s: base * 1.75, flip: 1 }, { x: w * .992, n: 1, s: base * 1.6, flip: -1 }] : [];
+      const wait = this.o.opening ? 1.5 : .85;
+      this.settled = wait + (this.o.opening ? 2.7 : .95);
     }
 
     // ---- Animation ----
@@ -195,261 +345,285 @@
       this.last = now;
       this.sway += dt;
       const reach = this.unit * .26;
+      const want = this.pointer?.mouse ? clamp(this.pointer.x / this.w * 2 - 1, -1, 1) : 0;
+      this.look += (want - this.look) * Math.min(1, dt * 3);
       for (const p of this.plants) {
-        if (!p.row) continue;
         let push = 0;
         if (this.pointer) {
-          const dx = p.x + p.lean - this.pointer.x, dy = p.ground - p.stem - this.pointer.y;
-          const near = 1 - Math.hypot(dx, dy * .7) / reach;
-          if (near > 0) push = Math.sign(dx || 1) * near * near * .42 * p.stem;
+          const dx = p.x - this.pointer.x, dy = p.ground - p.tall * .8 - this.pointer.y;
+          const close = 1 - Math.hypot(dx, dy * .7) / reach;
+          if (close > 0) push = Math.sign(dx || 1) * close * close * .30 * p.tall;
         }
         p.speed += ((push - p.bend) * 46 - p.speed * 7) * dt;
         p.bend += p.speed * dt;
       }
       this.moveSeeds(dt, now);
-      for (const fly of this.flyers) this.moveFlyer(fly, dt);
+      if (this.flyers.length && this.grownAt !== Infinity) {
+        const world = { w: this.w, h: this.h, top: this.h * Math.max(this.o.air[0], this.o.night && this.o.opening ? .34 : 0), bottom: this.h * this.o.air[1], perch: () => this.perch() };
+        for (const fly of this.flyers) fly.step(dt, world);
+        if (this.o.night) this.trail.step(dt, this.flyers);
+      }
       this.paint(now);
     }
 
     moveSeeds(dt, now) {
       if (!this.seeds.length) return;
+      const floor = this.ground.front - this.unit * .06;
       for (const s of this.seeds) {
         if (s.wait > 0) { s.wait -= dt; continue; }
         s.vy += 1500 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.spin += s.turn * dt;
-        if (s.y > this.hill(2, clamp(s.x, 0, this.w)) + 12) s.landed = true;
+        if (s.y > floor) s.landed = true;
       }
       if (this.sown && !this.sown.done && this.seeds.some((s) => s.landed)) {
         this.sown.done = true;
         this.origin = this.sown.x;
         this.grownAt = now;
+        this.waiting = !this.pics;
       }
       this.seeds = this.seeds.filter((s) => !s.landed);
     }
 
-    moveFlyer(fly, dt) {
-      fly.t += dt;
-      if (fly.rest > 0) {
-        fly.rest -= dt;
-        const head = this.headOf(fly.goal, performance.now());
-        if (head && head.g > .9) { fly.x = head.x; fly.y = head.y - fly.goal.size * .12; if (Math.abs(fly.goal.speed) > 60) fly.rest = 0; } else fly.rest = 0;
-        if (fly.rest <= 0) fly.goal = null;
-        return;
-      }
-      if (!fly.goal) {
-        const tall = this.plants.filter((p) => p.row === 2);
-        fly.goal = Math.random() < .5 && tall.length && this.grownAt !== Infinity ? tall[Math.floor(Math.random() * tall.length)]
-          : { x: this.w * (.05 + Math.random() * .9), y: this.h * (.12 + Math.random() * .5) };
-        fly.until = fly.t + 7;
-      }
-      const head = fly.goal.stem ? this.headOf(fly.goal, performance.now()) : fly.goal;
-      const dx = head.x - fly.x, dy = head.y - fly.y, d = Math.hypot(dx, dy) || 1;
-      if (d < 9 && fly.goal.stem && head.g > .9) { fly.rest = 2.5 + Math.random() * 4; return; }
-      if (d < 24 && !fly.goal.stem || fly.t > fly.until) { fly.goal = null; return; }
-      const pull = 210;
-      fly.vx += (dx / d * pull + Math.sin(fly.t * 5.3 + fly.seed) * 190) * dt;
-      fly.vy += (dy / d * pull + Math.cos(fly.t * 7.1 + fly.seed * 2) * 260) * dt;
-      const drag = Math.pow(.12, dt);
-      fly.vx *= drag; fly.vy *= drag;
-      fly.x += fly.vx * dt * 1.6; fly.y += fly.vy * dt * 1.6;
+    // Somewhere for a butterfly to sit: the top of a flower in the front row.
+    perch() {
+      const ok = this.plants.filter((p) => p.x > this.w * .04 && p.x < this.w * .96 && p.tall > this.unit * .3);
+      if (!ok.length || this.growth(ok[0], performance.now()) < 1) return null;
+      const p = ok[Math.floor(Math.random() * ok.length)];
+      const m = this.pics.meta[p.n], pics = this.pics;
+      return { at: () => {
+        if (this.pics !== pics || !this.plants.includes(p) || this.growth(p, performance.now()) < 1) return null;
+        const [tx, ty] = m.top, up = clamp((p.cut - ty) / p.cut, 0, 1);
+        return { x: p.x + p.flip * (tx - m.x) * p.s + this.bendOf(p) * up * up, y: p.ground - (p.cut - ty) * p.s, shaken: Math.abs(p.speed) > 110 };
+      } };
     }
 
-    // Growth of one plant, 0 (seed) to 1 (open).
+    // How far one plant has come: 0 in the ground, 1 open.
     growth(p, now) {
-      if (this.grownAt === Infinity) return 0;
-      if (!this.grownAt) return 1;
-      const wait = Math.abs(p.x / this.w - this.origin) * .75 + p.delay + (2 - p.row) * .12;
-      let g = clamp((now - this.grownAt) / 1000 - wait, 0, 1.15) / 1.15;
-      if (this.foldedAt) g *= 1 - clamp((now - this.foldedAt) / 180, 0, 1);
+      if (this.grownAt === Infinity || !this.pics) return 0;
+      let g = 1;
+      if (this.grownAt) {
+        const wait = Math.abs(p.x / this.w - this.origin) * (this.o.opening ? 1.2 : .5) + p.delay;
+        const time = this.o.opening ? 2.7 : .95;
+        g = clamp((now - this.grownAt) / 1000 - wait, 0, time) / time;
+        if ((now - this.grownAt) / 1000 > this.settled) { this.grownAt = 0; this.stale = true; }
+      }
+      if (this.foldedAt) g *= 1 - smooth(0, 200, now - this.foldedAt);
       return g;
     }
 
-    headOf(p, now) {
-      const g = this.growth(p, now);
-      const rise = p.stem * outCubic(clamp(g / .8, 0, 1));
-      const wind = still ? 0 : (Math.sin(this.sway * 1.1 + p.x * .006 + p.phase * .35) * .045 + Math.sin(this.sway * 2.3 + p.phase) * .014) * rise;
-      const bend = (p.lean + p.bend) * (rise / p.stem) + wind;
-      return { x: p.x + bend, y: p.ground - rise + Math.abs(bend) * .12, g, bend, rise };
+    bendOf(p) {
+      const wind = still ? 0 : (Math.sin(this.sway * 1.05 + p.x * .006 + p.phase * .35) * .032 + Math.sin(this.sway * 2.3 + p.phase) * .010) * p.tall;
+      return p.bend + wind;
     }
 
     // ---- Drawing ----
     paint(now = performance.now()) {
-      const { ctx, w, h, dpr } = this;
+      const { ctx, w, h, dpr, pics } = this;
       if (!w) return;
-      const c = this.colors;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      ROWS.forEach((row, r) => {
-        this.paintHill(row.hill, c);
-        for (const p of this.plants) if (p.row === r) this.paintPlant(p, c, now);
-      });
-      this.paintGrass(c);
+      if (!pics) return;
+      const changing = this.grownAt && this.grownAt !== Infinity || this.foldedAt;
+      if (this.stale || changing) { this.stale = false; this.paintBack(now); }
+      const drift = -this.look * w * .006;
+      ctx.drawImage(this.back, 0, 0, this.back.width, this.back.height, drift - w * .008, 0, w * 1.016, h);
+      const flying = this.grownAt !== Infinity;
+      const day = !this.o.night;
+      if (day && flying) for (const fly of this.flyers) if (!fly.depth) fly.draw(ctx);
+      for (const p of this.plants) this.paintPlant(p, now);
+      this.paintGrass();
+      if (!day) this.paintNight(flying);
       for (const s of this.seeds) if (s.wait <= 0) this.paintSeed(s);
-      if (this.o.night) this.paintFireflies();
-      else for (const fly of this.flyers) this.paintFlyer(fly);
+      if (day && flying) { this.paintDust(); for (const fly of this.flyers) if (fly.depth) fly.draw(ctx); }
+      this.paintClose(now);
     }
 
-    paintHill(i, c) {
-      const { ctx, w, h } = this;
-      ctx.beginPath();
-      ctx.moveTo(-10, h + 10);
-      for (let x = -10; x <= w + 24; x += 24) ctx.lineTo(x, this.hill(i, x));
-      ctx.lineTo(w + 24, h + 10);
-      ctx.closePath();
-      if (i === 2) {
-        const fade = ctx.createLinearGradient(0, this.hill(2, w / 2), 0, h);
-        fade.addColorStop(0, c.hills[2]); fade.addColorStop(1, c.lawn);
-        ctx.fillStyle = fade;
-      } else ctx.fillStyle = c.hills[i];
-      ctx.fill();
-    }
-
-    paintPlant(p, c, now) {
-      const { ctx } = this;
-      const key = HEADS[this.o.flower] ? this.o.flower : 'sunflower';
-      const head = HEADS[key];
-      const at = this.headOf(p, now);
-      if (at.g <= 0) return;
-      const thick = Math.max(1, p.size * (head.branch ? .11 : .062) / (head.branch ? 1 : head.scale));
-      const midX = p.x + at.bend * .18, midY = p.ground - at.rise * .58;
-
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(p.x, p.ground); ctx.quadraticCurveTo(midX, midY, at.x, at.y);
-      if (p.row) { ctx.strokeStyle = head.branch ? c.barkEdge : c.edge; ctx.lineWidth = thick + Math.min(3, thick * .5); ctx.stroke(); }
-      ctx.strokeStyle = head.branch ? c.bark : c.stem; ctx.lineWidth = thick; ctx.stroke();
-
-      if (p.row === 2 || (p.row === 1 && !head.branch)) {
-        const open = clamp((at.g - .25) / .5, 0, 1);
-        if (head.branch) { /* cherry carries blossoms instead of leaves */ }
-        else for (const [t, side] of [[.34, p.flip], [.56, -p.flip]]) {
-          const q = 1 - t;
-          const x = q * q * p.x + 2 * q * t * midX + t * t * at.x, y = q * q * p.ground + 2 * q * t * midY + t * t * at.y;
-          this.paintLeaf(x, y, side, Math.min(p.size / head.scale * .5, p.stem * .4) * open * (1.1 - t * .4), c, p.row);
-        }
+    // Everything that stays still: the far field and the middle row, a little out of focus.
+    paintBack(now) {
+      const { w, h, dpr, unit, pics, ground } = this;
+      const g = this.back.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      g.imageSmoothingQuality = 'high';
+      const top = ground.top - unit * .12, tall = h - top + 2;
+      const tile = (image, alpha) => {
+        if (!image || alpha <= 0) return;
+        const wide = image.width / image.height * tall;
+        g.globalAlpha = alpha;
+        for (let x = -wide * .3; x < w; x += wide) g.drawImage(image, x, top, wide + 1, tall);
+        g.globalAlpha = 1;
+      };
+      const seen = this.middle.length ? this.middle.reduce((sum, p) => sum + this.growth(p, now), 0) / this.middle.length : 0;
+      tile(pics.meadow, 1);
+      tile(pics.field, smooth(.1, .8, seen));
+      let next = 0;
+      const tufts = (depth) => { for (; next <= 1 && next <= depth; next += .5) this.strip(g, pics.far, ground.far + (ground.near - ground.far) * next + unit * .012, .40 + next * .44, next * 1.7 % 1, .035); };
+      for (const p of this.middle) {
+        tufts(p.depth - .06);
+        const grown = this.growth(p, now);
+        if (grown <= 0) continue;
+        const m = pics.meta[p.n], image = p.depth > .5 ? pics.half[p.n] : pics.soft[p.n];
+        if (!image) continue;
+        const cut = m.h * (1 - p.sink) * outCubic(grown), k = image.width / m.w;
+        g.save();
+        g.translate(p.x, p.ground);
+        g.scale(p.flip * p.s, p.s);
+        g.drawImage(image, 0, 0, image.width, Math.max(1, cut * k), -m.x, -cut, m.w, cut);
+        g.restore();
       }
+      tufts(1);
+      // light falls from the upper left
+      const sun = g.createRadialGradient(w * .06, -h * .1, 0, w * .06, -h * .1, Math.max(w, h) * .95);
+      const [a, b] = this.o.night ? ['rgb(120 150 255 / .16)', 'rgb(120 150 255 / 0)'] : ['rgb(255 241 204 / .34)', 'rgb(255 241 204 / 0)'];
+      sun.addColorStop(0, a); sun.addColorStop(1, b);
+      g.globalCompositeOperation = 'source-atop'; g.fillStyle = sun; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+    }
 
-      const bloom = outBack(clamp((at.g - .5) / .5, 0, 1));
-      if (bloom <= 0) return;
-      const art = window.BloomFlowers.raster(key, p.bitmap, Boolean(head.solo));
-      if (!art) return;
-      const slope = Math.atan2(at.x - midX, midY - at.y);
-      if (p.buds && p.row) {
-        for (const bud of p.buds) {
-          const t = bud.t, q = 1 - t;
-          const x = q * q * p.x + 2 * q * t * midX + t * t * at.x, y = q * q * p.ground + 2 * q * t * midY + t * t * at.y;
-          const side = t === 1 ? 0 : bud.side * bud.reach * p.size * 1.5;
-          if (side) { ctx.strokeStyle = c.bark; ctx.lineWidth = thick * .55; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + side * .4, y - Math.abs(side) * .1, x + side, y - Math.abs(side) * .55); ctx.stroke(); }
-          this.stamp(art, head, x + side, y - Math.abs(side) * .55, p.size * bud.scale * bloom, bud.turn + slope * .4);
+    // A row of grass along a line.
+    strip(g, image, base, scale, shift, wave = 0) {
+      if (!image) return;
+      const k = this.unit * .00102 * scale, full = 1196 * k, tall = full * image.height / image.width;
+      if (!wave) { for (let x = -full * shift; x < this.w; x += full) g.drawImage(image, x, base - tall * .92, full + .6, tall); return; }
+      // over rolling ground: cut into slices that follow the hill
+      const parts = 24, wide = full / parts, sw = image.width / parts;
+      for (let i = 0, x = -full * shift; x < this.w; i += 1, x += wide) {
+        const y = base + (Math.sin(x / this.unit * 1.9 + base) + .6 * Math.sin(x / this.unit * 4.3 + base * 2)) * this.unit * wave;
+        g.drawImage(image, (i % parts) * sw, 0, sw, image.height, x, y - tall * .92, wide + .7, tall);
+      }
+    }
+
+    paintPlant(p, now) {
+      const grown = this.growth(p, now);
+      if (grown <= 0) return;
+      const { ctx, pics } = this;
+      const m = pics.meta[p.n], full = pics.open[p.n], sheet_ = pics.blooms[p.n];
+      if (!full) return;
+      const quick = !this.o.opening;
+      const rise = quick ? (grown < 1 ? clamp(outBack(grown), 0, 1.06) : 1) : outCubic(clamp(grown / .62, 0, 1));
+      const cut = Math.max(1, Math.min(m.h, p.cut * rise)), s = p.s * (quick ? .72 + .28 * Math.min(1, rise) : .80 + .20 * smooth(0, .9, grown));
+      const bend = this.bendOf(p) * Math.min(1, rise);
+      const place = (from, to) => {
+        // the stem bends more the higher it gets
+        const at = (y) => bend * ((cut - y) / cut) ** 2;
+        const lean = (at(to) - at(from)) / Math.max(1, to - from);
+        ctx.transform(p.flip * s, 0, lean, s, p.x - p.flip * s * m.x + at(from) - lean * from, p.ground - cut * s);
+      };
+      const step = quick || !sheet_ ? m.frames : clamp((grown - .16) / .84, 0, 1) * m.frames;
+      if (step >= m.frames) {
+        const bands = grown < 1 ? 1 : 3;
+        for (let i = 0; i < bands; i += 1) {
+          const y0 = cut * i / bands, y1 = Math.min(cut, cut * (i + 1) / bands + 1.5);
+          ctx.save(); place(cut * i / bands, cut * (i + 1) / bands);
+          ctx.drawImage(full, 0, y0, m.w, y1 - y0, 0, y0, m.w, y1 - y0);
+          ctx.restore();
         }
         return;
       }
-      this.stamp(art, head, at.x, at.y, p.size * bloom, head.upright ? slope * .8 + p.tilt * .12 : slope * .6 + p.tilt);
-    }
-
-    stamp(art, head, x, y, size, angle) {
-      const { ctx } = this;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      ctx.drawImage(art, -head.x / 200 * size, -head.y / 200 * size, size, size);
-      ctx.restore();
-    }
-
-    paintLeaf(x, y, side, length, c, row) {
-      if (length < 3) return;
-      const { ctx } = this;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(side, 1);
-      ctx.rotate(-.62);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.bezierCurveTo(length * .25, -length * .34, length * .75, -length * .3, length, 0);
-      ctx.bezierCurveTo(length * .7, length * .16, length * .25, length * .2, 0, 0);
-      ctx.fillStyle = c.leaf; ctx.fill();
-      if (row === 2) {
-        ctx.strokeStyle = c.edge; ctx.lineWidth = 1.6; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(length * .06, 0); ctx.quadraticCurveTo(length * .5, -length * .09, length * .88, -.5); ctx.lineWidth = 1.1; ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    // Blades along the front edge, painted once and reused.
-    paintGrass(c) {
-      const { w, h, dpr, unit } = this;
-      if (!this.tufts || this.tufts.tone !== c.lawn) {
-        const layer = document.createElement('canvas');
-        layer.width = Math.round(w * dpr); layer.height = Math.round(h * dpr);
-        const g = layer.getContext('2d');
-        g.scale(dpr, dpr);
-        const rand = random(11);
-        const blade = (x, y, tall, lean, tone) => {
-          g.fillStyle = tone;
-          g.beginPath(); g.moveTo(x - 2.4, y); g.quadraticCurveTo(x + lean * .3, y - tall * .6, x + lean, y - tall); g.quadraticCurveTo(x + lean * .35 + 2, y - tall * .5, x + 2.8, y); g.fill();
+      // opening: the plant around the bud, then the frames of the bud itself
+      const [wx, wy, ww, wh] = m.win;
+      ctx.save(); place(0, cut);
+      const piece = (x, y, w, h) => { h = Math.min(h, cut - y); if (w > 0 && h > 0) ctx.drawImage(full, x, y, w, h, x, y, w, h); };
+      // one pixel of overlap, so no thin lines show between the parts
+      piece(0, 0, wx && wx + 1, cut); piece(wx + ww - 1, 0, m.w - wx - ww + 1 > 1 ? m.w - wx - ww + 1 : 0, cut); piece(wx, wy + wh - 1, ww, cut);
+      const seen = Math.min(wh, cut - wy);
+      if (seen > 0) {
+        const k = Math.floor(step), t = step - k;
+        const frame = (i, alpha) => {
+          ctx.globalAlpha = alpha;
+          if (i >= m.frames) ctx.drawImage(full, wx, wy, ww, seen, wx, wy, ww, seen);
+          else ctx.drawImage(sheet_, (i % m.cols) * m.fw, Math.floor(i / m.cols) * m.fh, m.fw, m.fh * seen / wh, wx, wy, ww, seen);
         };
-        const blades = Math.round(w / 5);
-        for (let i = 0; i < blades; i += 1) {
-          const x = rand() * w, y = this.hill(2, x) + unit * (.09 + rand() * .16), tall = unit * (.035 + rand() * .06), lean = (rand() - .5) * tall * .9;
-          blade(x, y, tall, lean, rand() > .5 ? c.hills[2] : c.lawn);
-        }
-        // A clump around every stem, so nothing floats.
-        for (const p of this.plants) if (p.row === 2) for (let i = 0; i < 8; i += 1) {
-          const tall = unit * (.03 + rand() * .045);
-          blade(p.x + (i - 3.5) * unit * .008, p.ground + unit * .012, tall, (i - 3.5) * tall * .13, i % 2 ? c.hills[2] : c.lawn);
-        }
-        this.tufts = { layer, tone: c.lawn };
+        frame(k, 1);
+        if (t > .02) frame(k + 1, t);
+        ctx.globalAlpha = 1;
       }
-      this.ctx.drawImage(this.tufts.layer, 0, 0, w, h);
+      ctx.restore();
+    }
+
+    paintGrass() {
+      const { ctx, pics, h, unit, w } = this;
+      this.strip(ctx, pics.grass, h - unit * .030, .92, .42);
+      this.strip(ctx, pics.grass, h + unit * .012, 1.12, .11);
+      const base = ctx.createLinearGradient(0, h - unit * .05, 0, h);
+      const c = this.o.night ? '11 26 38' : '44 90 29';
+      base.addColorStop(0, `rgb(${c} / 0)`); base.addColorStop(1, `rgb(${c} / 1)`);
+      ctx.fillStyle = base; ctx.fillRect(0, h - unit * .05, w, unit * .06);
+    }
+
+    // Two flowers right in front of the camera, far out of focus.
+    paintClose(now) {
+      const { ctx, pics, h, w, look } = this;
+      if (!this.close?.length || !this.plants.length) return;
+      const grown = this.growth(this.plants[0], now);
+      if (grown <= 0) return;
+      ctx.save();
+      ctx.imageSmoothingQuality = 'high';
+      for (const p of this.close) {
+        const m = pics.meta[p.n], image = pics.near[p.n];
+        if (!image) continue;
+        const sway = still ? 0 : Math.sin(this.sway * .7 + p.n * 2) * 6;
+        ctx.save();
+        ctx.translate(p.x - look * w * .022 + sway, h + m.h * p.s * (.52 + .5 * (1 - outCubic(grown))));
+        ctx.scale(p.flip * p.s, p.s);
+        ctx.drawImage(image, -m.x - m.w * .18, -m.h * 1.18, m.w * 1.36, m.h * 1.36);
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     paintSeed(s) {
       const { ctx } = this;
       ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.spin);
-      ctx.fillStyle = '#4a2c17'; ctx.beginPath(); ctx.ellipse(0, 0, 4.4, 7.8, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#e9d3a4'; ctx.beginPath(); ctx.ellipse(-1, 0, 1.2, 5.2, 0, 0, TAU); ctx.fill();
+      const g = ctx.createLinearGradient(-5, 0, 5, 0);
+      g.addColorStop(0, '#8a6238'); g.addColorStop(.45, '#4a2c17'); g.addColorStop(1, '#22120a');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 4.2, 7.8, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgb(240 220 180 / .8)'; ctx.beginPath(); ctx.ellipse(-1.2, 0, .8, 5.2, 0, 0, TAU); ctx.fill();
       ctx.restore();
     }
 
-    paintFlyer(fly) {
-      const { ctx } = this;
-      const resting = fly.rest > 0;
-      const flap = resting ? .35 + .3 * Math.sin(fly.t * 1.7) : .18 + .82 * Math.abs(Math.cos(fly.t * 11));
-      const [fill, spot] = [['#ff7a59', '#ffd9a0'], ['#5b6cff', '#c9d2ff'], ['#ffffff', '#ffc73d']][fly.seed % 3];
-      const s = fly.size;
-      ctx.save();
-      ctx.translate(fly.x, fly.y);
-      ctx.rotate(resting ? .35 : clamp(fly.vx / 260, -.7, .7));
-      for (const side of [-1, 1]) {
-        ctx.save(); ctx.scale(side * flap, 1);
-        ctx.beginPath(); ctx.moveTo(0, -s * .1);
-        ctx.bezierCurveTo(s * .3, -s * .95, s * 1.05, -s * .9, s * .92, -s * .28);
-        ctx.bezierCurveTo(s * .85, s * .02, s * .35, s * .08, 0, s * .02);
-        ctx.bezierCurveTo(s * .45, s * .02, s * .78, s * .3, s * .56, s * .62);
-        ctx.bezierCurveTo(s * .36, s * .86, s * .08, s * .5, 0, s * .16);
-        ctx.fillStyle = fill; ctx.fill();
-        ctx.strokeStyle = '#1d2b22'; ctx.lineWidth = Math.max(1.2, s * .07); ctx.lineJoin = 'round'; ctx.stroke();
-        ctx.fillStyle = spot; ctx.beginPath(); ctx.arc(s * .62, -s * .46, s * .13, 0, TAU); ctx.arc(s * .4, s * .42, s * .09, 0, TAU); ctx.fill();
-        ctx.restore();
-      }
-      ctx.fillStyle = '#1d2b22'; ctx.beginPath(); ctx.ellipse(0, 0, s * .075, s * .36, 0, 0, TAU); ctx.fill();
-      ctx.restore();
-    }
-
-    paintFireflies() {
+    // Pollen in the sun.
+    paintDust() {
       const { ctx, w, h, unit } = this;
-      if (!this.lights) { const rand = random(5); this.lights = Array.from({ length: 26 }, () => ({ x: rand(), y: rand(), a: rand() * TAU, r: .5 + rand() * .8 })); }
-      for (const l of this.lights) {
-        const glow = .5 + .5 * Math.sin(this.sway * (1.1 + l.r) + l.a * 3);
-        const x = (l.x + Math.sin(this.sway * .21 + l.a) * .04) * w, y = h * (.12 + l.y * .72) + Math.cos(this.sway * .33 + l.a) * 16;
-        const r = unit * .012 * l.r;
-        ctx.globalAlpha = glow * .28; ctx.fillStyle = '#ffe98a'; ctx.beginPath(); ctx.arc(x, y, r * 2.8, 0, TAU); ctx.fill();
-        ctx.globalAlpha = .25 + glow * .75; ctx.fillStyle = '#fff6c4'; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      if (!this.dust) { const rand = random(5); this.dust = Array.from({ length: 24 }, () => ({ x: rand(), y: rand(), a: rand() * TAU, r: .4 + rand() * .9 })); }
+      const image = light('255 250 226');
+      ctx.save();
+      for (const d of this.dust) {
+        const x = ((d.x + this.sway * .006 * d.r + Math.sin(this.sway * .3 + d.a) * .015) % 1) * w, y = h * (.12 + .72 * ((d.y - this.sway * .010 * d.r + 10) % 1));
+        const r = unit * .011 * d.r;
+        ctx.globalAlpha = .28 + .34 * Math.sin(this.sway * .9 + d.a * 3) ** 2;
+        ctx.drawImage(image, x - r, y - r, r * 2, r * 2);
+      }
+      ctx.restore();
+    }
+
+    // Fireflies, and butterflies that leave light behind.
+    paintNight(flying) {
+      const { ctx, w, h, unit } = this;
+      if (!this.sparks) { const rand = random(5); this.sparks = Array.from({ length: 26 }, () => ({ x: rand(), y: rand(), a: rand() * TAU, r: .5 + rand() * .8 })); }
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const image = light('255 226 120');
+      for (const l of this.sparks) {
+        const glow = Math.max(0, Math.sin(this.sway * (.7 + l.r * .6) + l.a * 3));
+        const x = (l.x + Math.sin(this.sway * .21 + l.a) * .04) * w, y = h * (.20 + l.y * .70) + Math.cos(this.sway * .33 + l.a) * 16, r = unit * .034 * l.r;
+        ctx.globalAlpha = .12 + glow * .88;
+        ctx.drawImage(image, x - r, y - r, r * 2, r * 2);
       }
       ctx.globalAlpha = 1;
+      if (flying) for (const fly of this.flyers) { // each one lights the flowers around it
+        const c = { flame: '64 130 255', pink: '255 96 170', blue: '70 170 255', gold: '255 150 90' }[fly.kind], r = fly.size * 3.2;
+        if (!c) continue; // a day butterfly, until the night ones have loaded
+        ctx.globalAlpha = .30;
+        ctx.drawImage(light(c), fly.x - r, fly.y - r, r * 2, r * 2);
+      }
+      ctx.restore();
+      if (!flying) return;
+      this.trail.paint(ctx);
+      for (const fly of this.flyers) fly.draw(ctx);
     }
   }
 
   window.BloomGarden = Object.freeze({
     create: (canvas, options) => new Garden(canvas, options),
-    lawn: (night) => (night ? NIGHT : DAY).lawn
+    lawn: (night) => (night ? LAWN.night : LAWN.day)
   });
 })();

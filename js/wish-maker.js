@@ -59,7 +59,7 @@
     const values = {
       '--sky': c.sky, '--text': c.text, '--ink': c.ink,
       '--panel': flower.panel, '--petal-1': flower.petals[0], '--petal-2': flower.petals[1], '--petal-3': flower.petals[2], '--on-petal': light(flower.petals[2]) > 128 ? '#2a1708' : '#fff',
-      '--lawn': window.BloomGarden?.lawn(c.night) || '#2f9a51',
+      '--lawn': window.BloomGarden?.lawn(c.night) || '#2c5a1d',
       '--display': font.display, '--display-weight': font.weight, '--display-style': font.style || 'normal',
       '--letter': font.letter, '--letter-weight': font.letterWeight, '--letter-size': font.size
     };
@@ -78,7 +78,8 @@
   }
   const homePath = () => (Links.isCodePath(location.pathname) ? '/' : location.pathname);
 
-  const flowerArt = (key, options) => window.BloomFlowers?.svg(key, options) || '';
+  // A cut flower. Small ones are for buttons and the logo.
+  const flowerArt = (key, small) => `<img src="./img/flowers/${key}${small ? '-s' : ''}.webp?v=4" alt="" decoding="async" draggable="false">`;
   const setText = (id, value) => { const el = $(id); if (el) el.textContent = value; };
 
   function toast(message) {
@@ -117,7 +118,7 @@
   function currentWish() {
     return {
       to: $('wishTo').value.trim(), from: $('wishFrom').value.trim(), message: $('wishMessage').value.trim(),
-      occasion: $('wishOccasion').value || 'birthday', customOccasion: $('customOccasion').value.trim(),
+      occasion: picked('occasion') || 'birthday', customOccasion: $('customOccasion').value.trim(),
       flower: picked('flower') || 'sunflower', palette: picked('palette') || 'auto', font: picked('font') || 'modern',
       music: $('musicChoices').dataset.value || 'occasion',
       ...(song ? { yt: song.id, ytStart: song.start || 0 } : {})
@@ -125,11 +126,11 @@
   }
 
   function buildChoices() {
-    $('wishOccasion').innerHTML = Object.entries(OCCASIONS).map(([id, o]) => `<option value="${id}">${o.noun}</option>`).join('');
+    $('occasionChoices').innerHTML = Object.entries(OCCASIONS).map(([id, o], i) => `<label class="occasion"><input type="radio" name="occasion" value="${id}"${i ? '' : ' checked'}><span class="occasion-art" style="background-position:${(i % 8) / 7 * 100}% ${Math.floor(i / 8) * 100}%" aria-hidden="true"></span><span>${o.name}</span></label>`).join('');
     const radios = (host, name, group, inside, start) => {
       host.innerHTML = Object.entries(group).map(([id, item]) => `<label class="pick"><input type="radio" name="${name}" value="${id}"${id === start ? ' checked' : ''}>${inside(id, item)}<span class="pick-name">${item.name.replace('&', '&amp;')}</span></label>`).join('');
     };
-    radios($('flowerChoices'), 'flower', FLOWERS, (id) => `<span class="pick-art" aria-hidden="true">${flowerArt(id)}</span>`, 'sunflower');
+    radios($('flowerChoices'), 'flower', FLOWERS, (id) => `<span class="pick-art" aria-hidden="true">${flowerArt(id, true)}</span>`, 'sunflower');
     radios($('paletteChoices'), 'palette', PALETTES, (id, p) => `<span class="pick-colour" aria-hidden="true"${p.sky ? ` style="--a:${p.sky};--b:${p.text}"` : ''}><i></i></span>`, 'auto');
     radios($('fontChoices'), 'font', FONTS, (id, f) => `<span class="pick-sample" aria-hidden="true" style='font-family:${f.display};font-weight:${f.weight};font-style:${f.style || 'normal'}'>Hello</span>`, 'modern');
     $('musicChoices').innerHTML = Object.entries(MUSIC).map(([id, m]) => `<button class="pick" type="button" data-music="${id}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M8 5.5v13l11-6.5z"/><path class="pause" d="M7.5 5.5h3.4v13H7.5zM13.1 5.5h3.4v13h-3.4z"/></svg><span class="pick-name">${m.name}</span><small>${m.about}</small></button>`).join('');
@@ -146,8 +147,8 @@
     say.appendChild(ruler);
     $$('.say-field', say).forEach((box) => {
       const field = box.firstElementChild;
-      ruler.textContent = field.matches('select') ? field.selectedOptions[0]?.textContent : field.value || field.placeholder;
-      box.style.width = `${(ruler.getBoundingClientRect().width / base + (field.matches('select') ? .52 : .12)).toFixed(3)}em`;
+      ruler.textContent = field.value || field.placeholder;
+      box.style.width = `${(ruler.getBoundingClientRect().width / base + .12).toFixed(3)}em`;
     });
     ruler.remove();
     const widest = Math.max(...$$('.say-line', say).filter((line) => !line.hidden).map((line) => line.scrollWidth));
@@ -172,6 +173,7 @@
     const wish = currentWish();
     const c = paint(wish);
     setText('sayArticle', /^[aeiou]/i.test(OCCASIONS[wish.occasion].noun) ? 'An' : 'A');
+    setText('sayOccasion', OCCASIONS[wish.occasion].noun);
     $('customOccasionField').hidden = wish.occasion !== 'custom';
     setText('nowFlower', FLOWERS[wish.flower].name);
     setText('nowColour', PALETTES[wish.palette].name);
@@ -182,7 +184,7 @@
     const dot = document.querySelector('.pick-colour');
     dot?.style.setProperty('--a', auto.sky); dot?.style.setProperty('--b', auto.text);
     $$('.pick-sample').forEach((el) => { el.textContent = wish.to.split(' ')[0].slice(0, 9) || 'Hello'; });
-    if (shown.flower !== wish.flower) $$('.maker .mark-flower').forEach((el) => { el.innerHTML = flowerArt(wish.flower, { stem: false }); });
+    if (shown.flower !== wish.flower) $$('.maker .mark-flower').forEach((el) => { el.innerHTML = flowerArt(wish.flower, true); });
     maker?.plant({ flower: wish.flower, night: c.night }, from);
     shown = wish;
     showQuote();
@@ -290,8 +292,13 @@ setText('readyNote', `Anyone with this link can open the wish. ${{
 
   function showMaker(notice = '') {
     current = null;
-    document.body.classList.remove('wish-view', 'is-sealed', 'is-opening');
+    document.body.classList.remove('wish-view', 'is-sealed', 'is-opening', 'is-waiting');
     document.body.classList.add('builder-view');
+    // Made only here, so that a visitor with a wish does not download it.
+    maker ||= window.BloomGarden.create($('makerBed'), {
+      flower: picked('flower'), horizon: .69, size: .57, butterflies: 4, air: [.27, .62],
+      height: (u) => (innerWidth < 900 ? .8 : u < .56 ? .62 : 1.05) // short under the sentence, tall under the note
+    });
     document.title = 'BloomWish: send a wish that blooms';
     if (notice) { const line = document.querySelector('.maker-top p'); line.textContent = notice; line.classList.add('is-notice'); }
     refresh();
@@ -304,6 +311,7 @@ setText('readyNote', `Anyone with this link can open the wish. ${{
   let current = null;         // the wish on screen
   let hero = null;
   let finale = null;
+  let ink = null;             // the butterfly on the letter
 
   function showWish(wish) {
     current = wish;
@@ -312,11 +320,11 @@ setText('readyNote', `Anyone with this link can open the wish. ${{
     const flower = FLOWERS[wish.flower];
     window.BloomWishConfig = { ...wish, flowerName: flower.name, petals: flower.petals, occasionLabel: OCCASIONS[wish.occasion].noun };
 
-    document.body.classList.remove('builder-view', 'is-opening');
+    document.body.classList.remove('builder-view', 'is-opening', 'is-waiting');
     document.body.classList.add('wish-view');
     document.title = `${occasion.greeting}, ${wish.to}`;
 
-    $$('.wish .mark-flower').forEach((el) => { el.innerHTML = flowerArt(wish.flower, { stem: false }); });
+    $$('.wish .mark-flower').forEach((el) => { el.innerHTML = flowerArt(wish.flower, true); });
     setText('heroGreeting', occasion.greeting);
     setText('packetHint', `${wish.from} sent you something`);
     setText('packetName', wish.to);
@@ -329,16 +337,18 @@ setText('readyNote', `Anyone with this link can open the wish. ${{
     const birthday = wish.occasion === 'birthday';
     $('cakeScene').hidden = !birthday;
     $('thought').hidden = birthday;
-    $('cakeFlower').innerHTML = flowerArt(wish.flower, { stem: false });
+    $('cakeFlower').innerHTML = flowerArt(wish.flower).repeat(3);
+    $('thoughtThings').innerHTML = birthday ? '' : `<img src="./img/occasions/${wish.occasion}.webp?v=4" alt="" loading="lazy" decoding="async">${flowerArt(wish.flower)}`;
     setText('thoughtText', occasion.quotes.find((quote) => quote !== wish.message));
     setText('finaleTitle', occasion.finale);
     setText('finaleFrom', wish.from);
 
     // Low in the middle, so the name stays readable.
-    hero ||= window.BloomGarden.create($('heroBed'), { grown: false, horizon: .46, height: (u) => 1 - .52 * Math.exp(-(((u - .5) / .3) ** 2)) });
-    finale ||= window.BloomGarden.create($('finaleBed'), { night: true, horizon: .42 });
+    hero ||= window.BloomGarden.create($('heroBed'), { flower: wish.flower, night: c.night, grown: false, opening: true, horizon: .55, size: .77, butterflies: 5, air: [.24, .74], height: (u) => 1 - .52 * Math.exp(-(((u - .5) / .3) ** 2)) });
+    finale ||= window.BloomGarden.create($('finaleBed'), { flower: wish.flower, night: true, late: true, horizon: .68, size: .56, air: [.10, .72] });
     hero.plant({ flower: wish.flower, night: c.night });
     finale.plant({ flower: wish.flower, night: true });
+    ink ||= window.BloomButterflies.ink($('paperInk'));
     window.scrollTo(0, 0);
     seal();
     window.dispatchEvent(new CustomEvent('bloomwish:personalized', { detail: window.BloomWishConfig }));
@@ -347,6 +357,7 @@ setText('readyNote', `Anyone with this link can open the wish. ${{
   // Closed: a seed packet in front of bare hills. Everything below waits.
   function seal() {
     hero.clear();
+    ink.again();
     document.body.classList.remove('is-opening');
     document.body.classList.add('is-sealed');
     $('openWish').hidden = false;
@@ -434,11 +445,6 @@ setText('readyNote', `Anyone with this link can open the wish. ${{
     buildChoices();
     setMusic('occasion', false);
     $('linkNote').hidden = !Links.usesShortener();
-    maker = window.BloomGarden.create($('makerBed'), {
-      horizon: .5,
-      height: (u) => (innerWidth < 900 ? .8 : u < .56 ? .62 : 1.05) // short under the sentence, tall under the note
-    });
-
     const wish = wishFromPage();
     if (wish) showWish(wish);
     else if (Links.isCodePath(location.pathname) || Links.isWishHash(location.hash)) showMaker('We could not open that wish. Check that you have the whole link, or ask for it again. You can also make one here.');
@@ -447,11 +453,23 @@ setText('readyNote', `Anyone with this link can open the wish. ${{
     // The form
     form().addEventListener('submit', submit);
     form().addEventListener('change', (event) => {
-      if (event.target.id === 'wishOccasion') { quoteAt = 0; if (previewing) window.BirthdayAudio?.preview(previewing, event.target.value); }
+      const occasion = event.target.name === 'occasion' && event.target.value;
+      if (occasion) {
+        quoteAt = 0;
+        if (previewing) window.BirthdayAudio?.preview(previewing, occasion);
+        event.target.parentElement.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
+      }
       const box = event.target.closest('.pick')?.getBoundingClientRect();
       refresh(box ? (box.left + box.width / 2) / innerWidth : .5);
-      if (event.target.id === 'wishOccasion' && event.target.value === 'custom') $('customOccasion').focus();
+      if (occasion === 'custom') $('customOccasion').focus({ preventScroll: true });
     });
+    // On a narrow window, a mouse wheel slides the row of occasions.
+    $('occasionChoices').addEventListener('wheel', (event) => {
+      const row = event.currentTarget;
+      const from = row.scrollLeft;
+      if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) row.scrollLeft += event.deltaY;
+      if (row.scrollLeft !== from) event.preventDefault();
+    }, { passive: false });
     ['wishTo', 'wishFrom', 'customOccasion', 'wishMessage'].forEach((id) => $(id).addEventListener('input', (event) => {
       event.target.removeAttribute('aria-invalid');
       setText('builderStatus', '');
@@ -470,7 +488,7 @@ setText('readyNote', `Anyone with this link can open the wish. ${{
       setMusic(button.dataset.music, previewing !== button.dataset.music); // press again to stop
       if (previewing) songPlayer?.pause();
       refresh();
-      window.BirthdayAudio?.preview(previewing, $('wishOccasion').value);
+      window.BirthdayAudio?.preview(previewing, picked('occasion'));
     });
     let typing = 0;
     $('wishYoutube').addEventListener('input', (event) => {

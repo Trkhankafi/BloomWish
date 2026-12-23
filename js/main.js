@@ -13,22 +13,43 @@
     candle.type = 'button';
     candle.className = 'candle';
     candle.style.setProperty('--i', i);
-    candle.style.left = `${back ? 26.5 + place * 9.4 : 20.5 + place * 11.8}%`;
-    candle.style.top = `${back ? 48 : 56}%`;
+    candle.style.left = `${50 + (back ? 17.6 : 23.4) * (place / 2.5 - 1)}%`; // where the top of the cake is in the picture
+    candle.style.top = `${back ? 27.8 : 32.8}%`;
+    candle.style.setProperty('--tall', [1, .93, 1.05, .97, 1.03, .95][(i * 5) % 6]);
     candle.innerHTML = '<span class="candle-flame" aria-hidden="true"></span><span class="candle-smoke" aria-hidden="true"></span>';
-    candle.addEventListener('click', () => extinguishCandle(candle));
+    candle.addEventListener('click', (event) => { if (!event.detail) extinguishCandle(candle); }); // from the keyboard
     candleHost.appendChild(candle);
   }
-  // Blow: a finger or mouse moving across the flames puts them out.
+  // Blow: a finger or mouse moving across the flames puts them out. The rows overlap,
+  // so what counts is how close a flame is, not which button is on top.
+  const flames = (x, y) => [...candleHost.querySelectorAll('.candle:not(.is-out)')].map((candle) => {
+    const box = candle.getBoundingClientRect();
+    return { candle, box, far: Math.hypot(x - box.left - box.width / 2, (y - box.top - box.height * .08) * .7) };
+  }).sort((a, b) => a.far - b.far);
   $('cake').addEventListener('pointermove', (event) => {
-    const candle = document.elementFromPoint(event.clientX, event.clientY)?.closest('.candle');
-    if (candle) extinguishCandle(candle);
+    for (const { candle, box, far } of flames(event.clientX, event.clientY)) if (far < box.width * .42) extinguishCandle(candle);
+  });
+  $('cake').addEventListener('click', (event) => {
+    if (!event.detail) return;
+    const [near] = flames(event.clientX, event.clientY);
+    if (near && near.far < near.box.height * 1.2) extinguishCandle(near.candle);
   });
 
-  // Petals that burst when the last candle goes out.
+  // Lamps along the wire over the cake.
+  const wire = $('lightWire'), bulbs = $('lightBulbs');
+  if (wire.getTotalLength) {
+    const long = wire.getTotalLength();
+    bulbs.innerHTML = Array.from({ length: 15 }, (_, i) => {
+      const p = wire.getPointAtLength(long * (i + .5) / 15);
+      return `<g style="--i:${i}"><path d="M${p.x} ${p.y}v9" stroke="#1c1430" stroke-width="5"/><circle cx="${p.x}" cy="${p.y + 17}" r="${42 + i * 7 % 13}" fill="url(#bulb)"/></g>`;
+    }).join('');
+  }
+
+  // Petals that burst when the last candle goes out, and the wish that flies away.
   const fxCanvas = $('ambientFx');
   const fxContext = fxCanvas.getContext('2d');
   let fxParticles = [];
+  let fxWish = null;
   let fxFrame = 0;
   let fxLast = 0;
 
@@ -39,26 +60,48 @@
     fxContext.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
+  // One petal in the colours of the flower: darker at the foot, light on one side, fine veins.
+  function petalPicture([pale, mid, deep], turn) {
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = 72; c.height = 96;
+    g.beginPath(); g.moveTo(36, 94); g.bezierCurveTo(4, 74, -4, 26, 24, 6); g.quadraticCurveTo(36, 12, 46, 4); g.bezierCurveTo(78, 24, 68, 74, 36, 94);
+    g.save(); g.clip();
+    const base = g.createLinearGradient(0, 96, 10 * turn, 0);
+    base.addColorStop(0, deep); base.addColorStop(.42, mid); base.addColorStop(1, turn % 2 ? pale : mid);
+    g.fillStyle = base; g.fillRect(0, 0, 72, 96);
+    const side = g.createLinearGradient(0, 0, 72, 0);
+    side.addColorStop(0, 'rgb(255 255 255 / .42)'); side.addColorStop(.45, 'rgb(255 255 255 / 0)'); side.addColorStop(1, 'rgb(30 0 20 / .26)');
+    g.fillStyle = side; g.fillRect(0, 0, 72, 96);
+    g.strokeStyle = 'rgb(60 0 20 / .10)'; g.lineWidth = 1.2;
+    for (let i = -4; i <= 4; i += 1) { g.beginPath(); g.moveTo(36, 96); g.quadraticCurveTo(36 + i * 9, 50, 36 + i * 7, 2); g.stroke(); }
+    g.restore();
+    return c;
+  }
+
   function burstPetals(amount, x, y) {
     if (reducedMotion) return;
-    const colors = window.BloomWishConfig?.petals || ['#fff0a0', '#ffc52e', '#e58d18'];
+    const colors = window.BloomWishConfig?.petals || ['#ffe27a', '#ffc414', '#e08a00'];
+    const pictures = [0, 1, 2, 3].map((turn) => petalPicture(colors, turn));
     for (let i = 0; i < amount; i += 1) {
       const angle = -Math.PI / 2 + (Math.random() - .5) * 2.3;
       const speed = 380 + Math.random() * 720;
       fxParticles.push({
         x: x + (Math.random() - .5) * 220, y,
         vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-        size: 6 + Math.random() * 9, rotation: Math.random() * 6, spin: (Math.random() - .5) * 9,
-        flutter: Math.random() * 6, color: colors[i % colors.length], life: 2.2 + Math.random() * 1.6, age: 0
+        size: 9 + Math.random() * 15, rotation: Math.random() * 6, spin: (Math.random() - .5) * 9,
+        flutter: Math.random() * 6, picture: pictures[i % 4], life: 2.4 + Math.random() * 1.8, age: 0
       });
     }
-    if (!fxFrame) {
-      fxLast = performance.now();
-      fxFrame = requestAnimationFrame(drawPetals);
-    }
+    playFx();
   }
 
-  function drawPetals(now) {
+  function playFx() {
+    if (fxFrame) return;
+    fxLast = performance.now();
+    fxFrame = requestAnimationFrame(drawFx);
+  }
+
+  function drawFx(now) {
     const dt = Math.min(.04, (now - fxLast) / 1000 || 0);
     fxLast = now;
     fxContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
@@ -75,20 +118,25 @@
       fxContext.globalAlpha = Math.min(1, (p.life - p.age) * 2);
       fxContext.translate(p.x, p.y);
       fxContext.rotate(p.rotation);
-      fxContext.scale(1, .45 + .4 * Math.abs(Math.sin(p.age * 4 + p.flutter)));
-      fxContext.fillStyle = p.color;
-      fxContext.beginPath();
-      fxContext.moveTo(-p.size, 0);
-      fxContext.quadraticCurveTo(0, -p.size * 1.1, p.size, 0);
-      fxContext.quadraticCurveTo(0, p.size * 1.1, -p.size, 0);
-      fxContext.fill();
+      fxContext.scale(.35 + .65 * Math.abs(Math.sin(p.age * 4 + p.flutter)), 1);
+      fxContext.drawImage(p.picture, -p.size * .75, -p.size, p.size * 1.5, p.size * 2);
       fxContext.restore();
     }
-    if (fxParticles.length) fxFrame = requestAnimationFrame(drawPetals);
+    if (fxWish) {
+      fxWish.step(dt);
+      if (fxWish.done) fxWish = null; else fxWish.paint(fxContext);
+    }
+    if (fxParticles.length || fxWish) fxFrame = requestAnimationFrame(drawFx);
     else {
       fxFrame = 0;
       fxContext.clearRect(0, 0, window.innerWidth, window.innerHeight);
     }
+  }
+
+  // A blue flame with wings comes out of the smoke.
+  function releaseWish(x, y) {
+    if (reducedMotion) return;
+    window.BloomButterflies.load(['flame']).then(() => { fxWish = new window.BloomButterflies.Wish(x, y, window.innerWidth, window.innerHeight); playFx(); });
   }
 
   resizeFx();
@@ -407,6 +455,8 @@
 
   function resetCandles() {
     candlesOut = 0;
+    fxWish = null;
+    $('cakeScene').classList.remove('is-out');
     candleHost.querySelectorAll('.candle').forEach((candle, index) => {
       candle.classList.remove('is-out');
       candle.setAttribute('aria-label', `Blow out candle ${index + 1}`);
@@ -429,7 +479,9 @@
     $('cakeTitle').textContent = 'Make a wish';
     $('candleTip').textContent = `Keep it secret, ${window.BloomWishConfig?.to || 'you'}.`;
     const cake = $('cake').getBoundingClientRect();
-    burstPetals(150, cake.left + cake.width / 2, cake.top + cake.height * .4);
+    $('cakeScene').classList.add('is-out'); // the light goes with the candles
+    burstPetals(120, cake.left + cake.width / 2, cake.top + cake.height * .3);
+    window.setTimeout(() => { if (candlesOut === candleCount) releaseWish(cake.left + cake.width / 2, $('cake').getBoundingClientRect().top + cake.height * .20); }, 500);
     window.BirthdayAudio.playSfx('win');
   }
 
