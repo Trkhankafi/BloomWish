@@ -146,6 +146,7 @@
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   let audioContext = null;
   let masterGain = null;
+  let flightGain = null;    // the sounds of the butterfly flight
   const MUTE_KEY = 'bloomwish-muted';
   const readMuted = () => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch (_) { return false; } };
   let soundEnabled = !readMuted(); // music is on unless this viewer muted it before
@@ -181,13 +182,16 @@
       masterGain = audioContext.createGain();
       masterGain.gain.value = 0.24;
       masterGain.connect(audioContext.destination);
+      flightGain = audioContext.createGain();
+      flightGain.gain.value = 0.8;
+      flightGain.connect(audioContext.destination);
       bus = window.BloomTunes.createBus(audioContext);
     }
     if (audioContext.state === 'suspended' && !document.hidden) audioContext.resume().catch(() => {});
     return true;
   }
 
-  // Short game and candle sound effects.
+  // Short sounds of the page, such as a candle going out.
   function playTone(frequency, duration = 0.16, volume = 0.08, wave = 'sine') {
     if (!soundEnabled || !ensureAudio()) return;
     const start = audioContext.currentTime;
@@ -217,6 +221,7 @@
   let songWanted = false;
   let unlocked = false;     // the viewer has tapped, so sound may start
   const gameOpen = () => document.body.classList.contains('modal-open');
+  const tuneLevel = () => (gameOpen() ? 0.42 : 1);   // the tune steps back, so the meadow can be heard
   const hasSong = () => Boolean(window.BloomWishConfig?.yt) && !songFailed;
   const builtInChoice = () => window.BloomWishConfig?.music || 'occasion';
   const choice = () => {
@@ -266,6 +271,7 @@
       const [key, occasion] = id.split(':');
       const tune = window.BloomTunes.compile(key, MUSIC_TRACKS[occasion] || MUSIC_TRACKS.custom);
       const gain = audioContext.createGain();
+      gain.gain.value = tuneLevel();
       gain.connect(bus.input);
       player = { id, tune, gain, start: audioContext.currentTime + 0.06, index: 0 };
     }
@@ -283,6 +289,7 @@
     }
   }
   window.setInterval(schedule, 120);
+  window.addEventListener('bloomwish:cover', () => { if (player) player.gain.gain.setTargetAtTime(tuneLevel(), audioContext.currentTime, 0.5); });
 
   function updateSoundButton() {
     [$('soundToggle'), $('gameSound')].forEach((button) => {
@@ -290,7 +297,6 @@
       button.setAttribute('aria-pressed', String(soundEnabled));
       button.setAttribute('aria-label', soundEnabled ? 'Mute music and sounds' : 'Play music');
     });
-    if ($('gameSound')) $('gameSound').textContent = soundEnabled ? 'Mute' : 'Play music';
     const select = $('musicSelect');
     if (select) select.value = choice();
     updateSongCard();
@@ -409,20 +415,14 @@
   window.addEventListener('bloomwish:builder', () => { previewKey = ''; schedule(); updateSongCard(); });
 
   window.BirthdayAudio = {
-    playSfx(kind = 'collect') {
+    playSfx(kind = 'candle') {
       if (!soundEnabled || inBuilder()) return;
       const sounds = {
         candle: [784, .2, .045, 'sine'],
-        jump: [440, .11, .035, 'triangle'],
-        collect: [988, .17, .055, 'sine'],
-        bump: [165, .28, .06, 'triangle'],
-        win: [1046.5, .45, .07, 'sine'],
-        powerup: [1174.66, .22, .055, 'sine'],
-        shield: [659.25, .26, .05, 'triangle']
+        win: [1046.5, .45, .07, 'sine']
       };
-      const [frequency, duration, volume, wave] = sounds[kind] || sounds.collect;
+      const [frequency, duration, volume, wave] = sounds[kind] || sounds.candle;
       playTone(frequency, duration, volume, wave);
-      if (kind === 'collect') window.setTimeout(() => playTone(frequency * 1.25, .12, .025, 'sine'), 65);
       if (kind === 'win') window.setTimeout(() => playTone(1318.5, .5, .055, 'sine'), 130);
     },
     // Builder preview: play one tune, or stop it when key is empty.
@@ -432,6 +432,8 @@
       if (previewKey && ensureAudio()) audioContext.resume().then(schedule).catch(() => {});
       schedule();
     },
+    // For the game's own sounds: where to send them, or null while the page is quiet.
+    output: () => (soundEnabled && !inBuilder() && ensureAudio() && audioContext.state === 'running' ? { context: audioContext, out: flightGain } : null),
     getState: () => ({ enabled: soundEnabled, context: audioContext?.state || 'none', playing: song?.playing ? 'youtube' : player?.id || '', choice: choice() })
   };
 

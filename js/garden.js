@@ -14,7 +14,7 @@
 
   const PICS = window.BloomPictures.flowers;
   const Fly = window.BloomButterflies;
-  const VERSION = '?v=4';
+  const VERSION = '?v=5';
   const TAU = Math.PI * 2;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -175,6 +175,7 @@
         new IntersectionObserver(([entry]) => { this.visible = entry.isIntersecting; this.wake(); }).observe(canvas);
       }
       document.addEventListener('visibilitychange', () => this.wake());
+      window.addEventListener('bloomwish:cover', () => this.wake());
       if (!still) {
         window.addEventListener('pointermove', (event) => {
           const box = canvas.getBoundingClientRect();
@@ -333,7 +334,7 @@
 
     // ---- Animation ----
     wake() {
-      const run = this.visible && !document.hidden && !still;
+      const run = this.visible && !document.hidden && !still && !document.body.classList.contains('modal-open');   // the game covers everything
       if (run && !this.frame) { this.last = performance.now(); this.frame = requestAnimationFrame((now) => this.tick(now)); }
       if (!run && this.frame) { cancelAnimationFrame(this.frame); this.frame = 0; }
       if (still) this.paint();
