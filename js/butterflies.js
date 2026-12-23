@@ -11,7 +11,7 @@
   'use strict';
 
   const WINGS = window.BloomPictures.wings;
-  const VERSION = '?v=4';
+  const VERSION = '?v=5';
   const TAU = Math.PI * 2;
   const DAY = ['monarch', 'morpho', 'violet', 'magenta'];
   const NIGHT = ['flame', 'pink', 'blue', 'gold'];
@@ -189,7 +189,7 @@
   // ---------- Light that stays for a moment, as in a photo with a long exposure ----------
 
   class Trail {
-    constructor() { this.c = document.createElement('canvas'); this.g = this.c.getContext('2d'); this.sparks = []; this.wait = 0; }
+    constructor() { this.c = document.createElement('canvas'); this.g = this.c.getContext('2d'); this.sparks = []; this.wait = 0; this.hold = 0; }
 
     resize(w, h) {
       this.k = Math.min(1, 900 / Math.max(w, h));
@@ -197,8 +197,14 @@
       this.c.width = Math.max(1, Math.round(w * this.k)); this.c.height = Math.max(1, Math.round(h * this.k));
     }
 
-    step(dt, flyers) {
+    // The same light on every screen: at most about 60 steps a second, each as bright
+    // as the time it stands for. Without this, trails burn out to white on fast screens.
+    step(time, flyers) {
       const { g } = this;
+      this.hold += time;
+      if (this.hold < 1 / 80) return;
+      const dt = Math.min(this.hold, .05), share = dt * 30;
+      this.hold = 0;
       this.wait += dt;
       if (this.wait > .045) {
         g.globalCompositeOperation = 'destination-out';
@@ -210,10 +216,10 @@
       g.save(); g.scale(this.k, this.k);
       for (const f of flyers) {
         if (!isLight(f.kind)) continue;
-        f.draw(g, f.kind === 'flame' ? .10 : clamp(dt * 13, .05, .30));
+        f.draw(g, (f.kind === 'flame' ? .10 : .30) * share);
         if (f.kind === 'flame') this.kindle(f, dt);
       }
-      this.burn(g, dt);
+      this.burn(g, dt, share);
       g.restore();
     }
 
@@ -231,14 +237,14 @@
       }
     }
 
-    burn(g, dt) {
+    burn(g, dt, share) {
       this.sparks = this.sparks.filter((p) => (p.age += dt) < p.life);
       for (const p of this.sparks) {
         const q = p.age / p.life;
         p.x += (p.vx + Math.sin(p.age * 9 + p.bend) * 22) * dt; p.y += p.vy * dt; p.vy -= 40 * dt;
         const r = p.r * (1 - q * .75);
-        g.globalAlpha = (1 - q) * .34;
-        g.fillStyle = q < .25 ? '#c9f3ff' : q < .6 ? '#3f9bff' : '#1741ff';
+        g.globalAlpha = (1 - q) * .34 * share;
+        g.fillStyle = q < .2 ? '#a9e4ff' : q < .6 ? '#3f9bff' : '#1741ff';
         g.beginPath(); g.ellipse(p.x, p.y, r * .6, r * (1.4 + q * 1.6), Math.sin(p.age * 9 + p.bend) * .5, 0, TAU); g.fill();
       }
       g.globalAlpha = 1;

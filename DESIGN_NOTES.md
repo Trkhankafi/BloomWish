@@ -14,6 +14,10 @@
 
 **Motion.** Movement answers something you did: flowers regrow when you pick one, lean away from your finger, and open from bud to bloom where the seeds land. With reduced motion on, everything simply appears.
 
-**Weight.** The maker loads one flower at a time (about 0.2 MB). Opening frames are loaded only with a wish, and the night garden only when the visitor gets near it.
+**Weight.** The maker loads one flower at a time (about 0.2 MB). Opening frames are loaded only with a wish, and the night garden only when the visitor gets near it. The flight shows one still picture (about 35 KB) and loads the rest, about 0.7 MB, when somebody looks at it.
 
-**The wish, in order.** Packet, name, letter, candles (or a thought), flower run, night garden. The letter is the second screen, because it is the reason for the page.
+**The flight is a nature film.** One lens for everything: what is close to the butterfly is sharp, trees and clouds are far away and out of focus, a few flowers melt right in front of the camera. One light too: the sky picture stores where the sun reaches a cloud, not a colour, so the same clouds are white in the morning, burn at dusk and go blue at night. The butterfly pushes the flowers aside with the air under its wings. Webs stretch before they tear, drops show the meadow upside down.
+
+**It must be kind.** This is somebody's present, so the first minute is easy, there is always a way through (a test flies the course to prove it), and losing means the butterfly sits down on a flower to rest. No game over.
+
+**The wish, in order.** Packet, name, letter, candles (or a thought), butterfly flight, night garden. The letter is the second screen, because it is the reason for the page.

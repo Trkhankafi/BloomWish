@@ -11,11 +11,11 @@ assert.equal(new Set(ids).size, ids.length, 'every id is used once');
 for (const [, file] of html.matchAll(/(?:src|href)="\.\/([^"#?]+)/g)) assert.ok(fs.existsSync(path.join(__dirname, '..', file)), `${file} exists`);
 
 // Every picture the styles use is there.
-for (const [, file] of read('styles.css').matchAll(/url\("([^"?]+)/g)) assert.ok(fs.existsSync(path.join(__dirname, '..', file)), `${file} exists`);
+for (const [, file] of read('styles.css').matchAll(/url\("(?!data:)([^"?]+)/g)) assert.ok(fs.existsSync(path.join(__dirname, '..', file)), `${file} exists`);
 
-// Every element a script asks for is on the page (game.js adds "party" itself).
-for (const file of ['wish-maker.js', 'main.js', 'game.js']) {
-  for (const [, id] of read(`js/${file}`).matchAll(/\$\('([A-Za-z]+)'\)/g)) assert.ok(ids.includes(id) || id === 'party', `${file} looks for #${id}`);
+// Every element a script asks for is on the page.
+for (const file of ['wish-maker.js', 'main.js', 'flight.js']) {
+  for (const [, id] of read(`js/${file}`).matchAll(/\$\('([A-Za-z]+)'\)/g)) assert.ok(ids.includes(id), `${file} looks for #${id}`);
 }
 for (const [, id] of html.matchAll(/(?:for|aria-controls|aria-labelledby)="([^"]+)"/g)) assert.ok(ids.includes(id), `#${id} exists`);
 
@@ -46,6 +46,16 @@ for (const kind of Object.values(BloomPictures.wings)) {
   assert.ok(picture(kind.file), `picture of ${kind.file}`);
   for (const part of ['fore', 'hind', 'body']) assert.equal(kind[part].length, 8, 'every wing knows its place');
 }
+// The butterfly flight has all its pictures.
+const { flight } = BloomPictures;
+for (const name of ['sky', 'trees', 'trees-far', 'stalk', 'wasp', 'wasp-wing', 'body', 'puff', 'seed']) assert.ok(picture(`flight/${name}`), `picture of ${name}`);
+for (const name of ['cane', 'branch', 'web']) flight[name].forEach((_, i) => assert.ok(picture(`flight/${name}-${i + 1}`), `picture of ${name} ${i + 1}`));
+for (const flower of Object.keys(BloomChoices.FLOWERS)) assert.ok(picture(`flight/poster-${flower}`), `still picture of the flight over ${flower}`);
+for (const [kind, parts] of Object.entries(flight.wings)) {
+  assert.ok(picture(`flight/wings-${kind}`), `wings of ${kind}`);
+  for (const part of ['fore', 'hind', 'foreUnder', 'hindUnder']) assert.equal(parts[part].length, 8, `${kind}: the ${part} wing knows its place`);
+}
+for (const o of [...flight.cane, ...flight.branch]) assert.ok(o.solid.some((v) => v >= 0) && o.solid.every((v) => v >= -1 && v <= 1), 'canes and branches know what can be hit');
 assert.equal(Object.keys(BloomChoices.OCCASIONS).length, 16, 'one picture in img/occasions.webp for every occasion');
 for (const [id, { name }] of Object.entries(BloomChoices.OCCASIONS)) {
   assert.ok(name && name.length <= 13, `${id} has a short name for its button`);

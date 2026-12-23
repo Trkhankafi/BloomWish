@@ -79,7 +79,7 @@
   const homePath = () => (Links.isCodePath(location.pathname) ? '/' : location.pathname);
 
   // A cut flower. Small ones are for buttons and the logo.
-  const flowerArt = (key, small) => `<img src="./img/flowers/${key}${small ? '-s' : ''}.webp?v=4" alt="" decoding="async" draggable="false">`;
+  const flowerArt = (key, small) => `<img src="./img/flowers/${key}${small ? '-s' : ''}.webp?v=5" alt="" decoding="async" draggable="false">`;
   const setText = (id, value) => { const el = $(id); if (el) el.textContent = value; };
 
   function toast(message) {
@@ -338,7 +338,7 @@ setText('readyNote', `Anyone with this link can open the wish. ${{
     $('cakeScene').hidden = !birthday;
     $('thought').hidden = birthday;
     $('cakeFlower').innerHTML = flowerArt(wish.flower).repeat(3);
-    $('thoughtThings').innerHTML = birthday ? '' : `<img src="./img/occasions/${wish.occasion}.webp?v=4" alt="" loading="lazy" decoding="async">${flowerArt(wish.flower)}`;
+    $('thoughtThings').innerHTML = birthday ? '' : `<img src="./img/occasions/${wish.occasion}.webp?v=5" alt="" loading="lazy" decoding="async">${flowerArt(wish.flower)}`;
     setText('thoughtText', occasion.quotes.find((quote) => quote !== wish.message));
     setText('finaleTitle', occasion.finale);
     setText('finaleFrom', wish.from);
