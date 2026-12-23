@@ -12,4 +12,4 @@ In every case, **anyone who has the link can open the wish**. It can also stay i
 
 A YouTube song is played by YouTube's own player, which follows YouTube's privacy policy. Lettering is loaded from Google Fonts.
 
-The best game score and the mute button are remembered in the visitor's own browser. There are no accounts, no tracking and no ads.
+The longest flight, the chosen butterfly, the next flower fact and the mute button are remembered in the visitor's own browser. There are no accounts, no tracking and no ads.

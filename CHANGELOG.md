@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.0: be the butterfly
+- The flower run is now a butterfly flight that looks like a nature film. Hold to fly up, let go to glide down.
+- The meadow is made of the flower of the wish, with real-looking trees and clouds behind it. Morning turns into golden hour, dusk, night and dawn. At night the butterfly glows and leaves a trail of light.
+- Four butterflies to choose from: monarch, blue morpho, violet swallowtail, rose sunset.
+- Nectar drops, flowers to visit, thorny canes, branches, dew webs that stretch and tear, wasps. A soap bubble takes one bump, a breeze brings nectar, a blue flame burns through everything.
+- When the hearts are gone, the butterfly rests on a flower and tells something about it.
+- New sounds: breeze, birds in the morning, crickets at night. The tune steps back while flying.
+- Works with finger, mouse and keyboard, on phones held either way. Slow devices get fewer effects. Without WebGL there is a still picture and a message.
+- `js/game.js`, `js/game-art.js` and `js/flowers.js` are gone.
+
+## 2.1.1
+- Light trails of the night butterflies and the blue flame look the same on every screen. On fast screens (120 Hz and up) they were burning out to white.
+
 ## 2.1.0: real flowers, butterflies, day into night
 - All 8 flowers now look real. They grow from bud to bloom when the seed packet is opened.
 - The garden has depth, wind, real grass, clouds, sun, moon and stars.

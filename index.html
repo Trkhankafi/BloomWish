@@ -19,20 +19,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,100..800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Pacifico&family=Playfair+Display:ital,wght@0,500;0,800;1,600&display=swap">
-  <link rel="stylesheet" href="./styles.css?v=4">
+  <link rel="stylesheet" href="./styles.css?v=5">
   <script type="application/json" id="wishData"></script>
-  <script src="./js/flowers.js?v=4" defer></script>
-  <script src="./js/pictures.js?v=4" defer></script>
-  <script src="./js/butterflies.js?v=4" defer></script>
-  <script src="./js/garden.js?v=4" defer></script>
-  <script src="./js/links.js?v=4" defer></script>
-  <script src="./js/youtube.js?v=4" defer></script>
-  <script src="./js/choices.js?v=4" defer></script>
-  <script src="./js/wish-maker.js?v=4" defer></script>
-  <script src="./js/music.js?v=4" defer></script>
-  <script src="./js/main.js?v=4" defer></script>
-  <script src="./js/game-art.js?v=4" defer></script>
-  <script src="./js/game.js?v=4" defer></script>
+  <script src="./js/pictures.js?v=5" defer></script>
+  <script src="./js/butterflies.js?v=5" defer></script>
+  <script src="./js/garden.js?v=5" defer></script>
+  <script src="./js/links.js?v=5" defer></script>
+  <script src="./js/youtube.js?v=5" defer></script>
+  <script src="./js/choices.js?v=5" defer></script>
+  <script src="./js/wish-maker.js?v=5" defer></script>
+  <script src="./js/music.js?v=5" defer></script>
+  <script src="./js/main.js?v=5" defer></script>
+  <script src="./js/flight-view.js?v=5" defer></script>
+  <script src="./js/flight-sound.js?v=5" defer></script>
+  <script src="./js/flight.js?v=5" defer></script>
 </head>
 <body class="builder-view">
   <!-- Someone with a wish link must not see the form for a moment first. -->
@@ -180,9 +180,9 @@
       <h2 id="cakeTitle">Now blow out your candles</h2>
       <p class="cake-tip" id="candleTip" aria-live="polite">Swipe across them, or tap one at a time.</p>
       <div class="cake" id="cake">
-        <img class="cake-art" src="./img/cake.webp?v=4" alt="" width="1120" height="800" loading="lazy" decoding="async" draggable="false">
+        <img class="cake-art" src="./img/cake.webp?v=5" alt="" width="1120" height="800" loading="lazy" decoding="async" draggable="false">
         <div class="candles" id="candles" role="group" aria-label="Birthday candles"></div>
-        <img class="cake-art cake-front" src="./img/cake-front.webp?v=4" alt="" width="1120" height="800" loading="lazy" decoding="async" draggable="false">
+        <img class="cake-art cake-front" src="./img/cake-front.webp?v=5" alt="" width="1120" height="800" loading="lazy" decoding="async" draggable="false">
         <span class="cake-flower" id="cakeFlower" aria-hidden="true"></span>
       </div>
       <div class="cloth" aria-hidden="true"></div>
@@ -195,11 +195,11 @@
 
     <section class="run" id="adventure" aria-labelledby="runTitle">
       <div class="run-words">
-        <h2 id="runTitle">Take it for a run</h2>
-        <p id="runText">Jump the logs, duck the branches and collect seeds.</p>
-        <button class="btn" id="launchGame" type="button">Play flower run</button>
+        <h2 id="runTitle">Now be the butterfly</h2>
+        <p id="runText">Fly through the flowers from morning into the night. Drink nectar, and mind the thorns, webs and wasps.</p>
+        <button class="btn" id="launchGame" type="button">Fly</button>
       </div>
-      <div class="run-screen"><canvas class="run-picture" id="runPicture" aria-hidden="true"></canvas></div>
+      <div class="run-screen"><img class="run-picture" id="runPoster" alt="" loading="lazy" decoding="async"><canvas class="run-picture" id="runPicture" aria-hidden="true"></canvas></div>
     </section>
 
     <section class="finale" id="finale">
@@ -229,64 +229,53 @@
 
   <canvas id="ambientFx" aria-hidden="true"></canvas>
 
-  <!-- ==================== Flower run ==================== -->
-  <div class="game-modal" id="gameModal" hidden role="dialog" aria-modal="true" aria-labelledby="gameTitle">
-    <div class="game-shell">
-      <div class="game-topbar">
-        <strong class="game-brand" id="gameBrand">Flower run</strong>
-        <div class="game-hud" id="gameHud" hidden>
-          <div class="hud-stat"><small>Seeds</small><strong id="seedCount">0</strong></div>
-          <div class="hud-progress"><div class="hud-progress-track"><span id="seedProgress"></span></div><small id="seedNext">Next party at 20</small></div>
-          <div class="hud-stat hud-lives"><small>Hearts</small><strong id="lifeCount" aria-label="3 hearts">♥ ♥ ♥</strong></div>
-          <div class="hud-stat hud-combo"><small>Streak</small><strong id="comboCount">0</strong></div>
-          <div class="hud-stat hud-score"><small>Score</small><strong id="scoreCount">0</strong></div>
-        </div>
-        <div class="game-top-actions">
-          <button class="game-icon-button" id="pauseGame" type="button" aria-label="Pause game" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
-          </button>
-          <button class="game-icon-button" id="exitGame" type="button" aria-label="Close game">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg>
-          </button>
-        </div>
+  <!-- ==================== Butterfly flight ==================== -->
+  <div class="flight" id="gameModal" hidden role="dialog" aria-modal="true" aria-labelledby="gameTitle">
+    <canvas class="flight-scene" id="gameCanvas" aria-label="Butterfly flight. Hold Space, the mouse or a finger to fly up, let go to glide down."></canvas>
+
+    <div class="flight-bar">
+      <div class="flight-hud" id="gameHud" hidden>
+        <p class="hud-nectar"><svg viewBox="0 0 24 30" aria-hidden="true"><path d="M12 1.6c4.600 6.500 9.200 11.300 9.200 17.100A9.200 9.200 0 0 1 12 28a9.200 9.200 0 0 1-9.200-9.300C2.800 12.900 7.400 8.100 12 1.600z"/><path class="shine" d="M7 18.800c0-2.600 1.400-4.700 2.700-6.500"/></svg><b id="nectarCount">0</b><span class="sr-only"> drops of nectar</span></p>
+        <p class="hud-hearts" id="heartCount" role="img" aria-label="3 of 3 hearts"><i></i><i></i><i></i></p>
+        <p class="hud-way"><b id="wayCount">0</b> m</p>
       </div>
-      <div class="game-viewport">
-        <div class="game-zone-label" id="zoneLabel">Sunrise meadow</div>
-        <button class="game-sound" id="gameSound" type="button">Mute</button>
-        <div class="game-power-status" id="powerStatus" aria-live="polite"></div>
-        <div class="game-toast" id="gameToast" aria-live="polite" aria-atomic="true"></div>
-        <canvas id="gameCanvas" aria-label="Flower run, a side-scrolling game. Tap or press Space to jump over rocks and logs, press Down or swipe down to slide under branches, and collect seeds."></canvas>
-        <div class="game-overlay" id="gameIntro">
-          <h2 id="gameTitle">Ready to run?</h2>
-          <p>Jump over rocks and logs, slide under low branches and collect seeds.</p>
-          <dl class="keys">
-            <div><dt>Jump</dt><dd>Tap, or Space</dd></div>
-            <div><dt>Slide</dt><dd>Swipe down, or the Down key</dd></div>
-          </dl>
-          <button class="btn" id="startGame" type="button">Start running</button>
-        </div>
-        <div class="game-overlay" id="gamePause" hidden>
-          <h2>Paused</h2>
-          <button class="btn" id="resumeGame" type="button">Keep running</button>
-          <button class="text-button" id="restartFromPause" type="button">Start over</button>
-        </div>
-        <div class="game-overlay" id="gameResult" hidden>
-          <h2 id="resultTitle">Good run!</h2>
-          <p id="resultMessage"></p>
-          <dl class="result-stats">
-            <div><dt>Seeds</dt><dd id="resultSeeds">0</dd></div>
-            <div><dt>Score</dt><dd id="resultScore">0</dd></div>
-            <div><dt>Best</dt><dd id="resultBest">0</dd></div>
-          </dl>
-          <p class="result-fact" id="resultFact"></p>
-          <button class="btn" id="playAgain" type="button">Run again</button>
-          <button class="text-button" id="backToBirthday" type="button">Back to the wish</button>
-        </div>
-        <div class="mobile-game-controls" id="mobileControls" hidden>
-          <button type="button" id="slideButton">Slide</button>
-          <button type="button" id="jumpButton" class="jump-button">Jump</button>
-        </div>
+      <div class="flight-tools">
+        <button class="flight-tool tool" id="gameSound" type="button" aria-pressed="true" aria-label="Mute music and sounds">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z"/><path class="wave" d="M16 8.8a4.6 4.6 0 0 1 0 6.4M18.6 6.2a8.3 8.3 0 0 1 0 11.6"/><path class="cross" d="m16.2 9.4 5.2 5.2m0-5.2-5.2 5.2"/></svg>
+        </button>
+        <button class="flight-tool" id="pauseGame" type="button" aria-label="Pause" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+        </button>
+        <button class="flight-tool" id="exitGame" type="button" aria-label="Close the game">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg>
+        </button>
       </div>
+    </div>
+    <p class="flight-power" id="powerStatus"><span id="powerName"></span></p>
+    <p class="flight-stage" id="flightStage" aria-live="polite"></p>
+    <p class="flight-toast" id="gameToast" role="status"></p>
+
+    <div class="flight-panel" id="gameIntro">
+      <h2 id="gameTitle">Be the butterfly</h2>
+      <p class="flight-how"><b>Hold</b> to fly up. <b>Let go</b> to glide down.</p>
+      <p>Drink nectar and visit the flowers. Keep away from thorns, branches, webs and wasps.</p>
+      <div class="flight-kinds" id="flightKinds" role="radiogroup" aria-label="Choose your butterfly"></div>
+      <button class="btn" id="startGame" type="button">Start flying</button>
+      <p class="flight-sorry">This game needs WebGL, and the page must be opened from the web, not from a file. Try another browser.</p>
+    </div>
+    <div class="flight-panel" id="gamePause" hidden>
+      <h2>Paused</h2>
+      <div class="flight-choices"><button class="btn" id="resumeGame" type="button">Fly on</button><button class="btn btn-clear" id="restartFromPause" type="button">Start over</button></div>
+    </div>
+    <div class="flight-panel" id="gameResult" hidden>
+      <h2 id="resultTitle">Time for a rest</h2>
+      <dl class="flight-result">
+        <div><dt>You flew</dt><dd id="resultWay">0 m</dd></div>
+        <div><dt>Nectar</dt><dd id="resultNectar">0</dd></div>
+        <div><dt>Longest</dt><dd id="resultBest">0 m</dd></div>
+      </dl>
+      <p id="resultFact"></p>
+      <div class="flight-choices"><button class="btn" id="playAgain" type="button">Fly again</button><button class="btn btn-clear" id="backToBirthday" type="button">Back to the wish</button></div>
     </div>
   </div>
 
