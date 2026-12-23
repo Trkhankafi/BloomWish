@@ -76,7 +76,7 @@
       };
     },
 
-    lavender(p, stem) {
+    lavender(p, stem, solo) {
       const bud = (x, y, a, s, fill) => `<ellipse cx="${num(x)}" cy="${num(y)}" rx="${num(6.6 * s)}" ry="${num(11 * s)}" transform="rotate(${a} ${num(x)} ${num(y)})" fill="${fill}" stroke="#5b4592" stroke-width="1"/>`;
       const spike = (x, top, rows, scale) => {
         let out = `<path d="M${x} ${top + 8} L${x} ${top + rows * 13 * scale + 26}" stroke="#6c8a4f" stroke-width="${num(4.5 * scale)}" stroke-linecap="round"/>`;
@@ -87,9 +87,11 @@
         }
         return out;
       };
+      const defs = linear(`${p}a`, '#d9caff', '#8a6cc4') + linear(`${p}b`, '#bda6ee', '#6e54a6');
+      if (solo) return { defs, body: spike(100, 4, 12, 1.14) };
       const sides = `<g transform="rotate(-21 70 180)">${spike(58, 46, 7, .84)}</g><g transform="rotate(21 130 180)">${spike(142, 46, 7, .84)}</g>`;
       return {
-        defs: linear(`${p}a`, '#d9caff', '#8a6cc4') + linear(`${p}b`, '#bda6ee', '#6e54a6'),
+        defs,
         body: (stem ? '<path d="M100 130 L100 198 M64 140 Q80 176 100 196 M136 140 Q120 176 100 196" fill="none" stroke="#6c8a4f" stroke-width="4" stroke-linecap="round"/><path d="M98 196 C74 188 58 168 50 148 C74 158 90 172 98 196Z M102 196 C126 188 142 168 150 148 C126 158 110 172 102 196Z" fill="#86a872"/>' : '')
           + (stem ? `<g transform="translate(100 0) scale(.92) translate(-100 0)">${sides}${spike(100, 2, 10, 1)}</g>` : sides + spike(100, 6, 11, 1.12))
       };
@@ -148,27 +150,28 @@
   function svg(key, options = {}) {
     const id = has(key) ? key : 'sunflower';
     serial += 1;
-    const { defs, body } = DRAW[id](`fl${serial}`, options.stem !== false);
+    const { defs, body } = DRAW[id](`fl${serial}`, options.stem !== false, options.solo);
     const label = options.label ? `role="img" aria-label="${options.label}"` : 'aria-hidden="true" focusable="false"';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" ${options.size ? `width="${options.size}" height="${options.size}"` : ''} ${label}><defs>${defs}</defs>${body}</svg>`;
   }
 
-  // Bitmap copies of the flower heads for the game canvas.
+  // Bitmap copies of the flower heads for the game and the garden.
   const bitmaps = {};
   const listeners = [];
-  function raster(key) {
+  function raster(key, size = 256, solo = false) {
     const id = has(key) ? key : 'sunflower';
-    if (id in bitmaps) return bitmaps[id];
-    bitmaps[id] = null;
+    const slot = `${id}:${size}:${solo}`;
+    if (slot in bitmaps) return bitmaps[slot];
+    bitmaps[slot] = null;
     const image = new Image();
     image.onload = () => {
       const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 256;
-      canvas.getContext('2d').drawImage(image, 0, 0, 256, 256);
-      bitmaps[id] = canvas;
-      listeners.forEach((listener) => listener(id));
+      canvas.width = canvas.height = size;
+      canvas.getContext('2d').drawImage(image, 0, 0, size, size);
+      bitmaps[slot] = canvas;
+      listeners.forEach((listener) => listener(id, size));
     };
-    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg(id, { stem: false, size: 256 }))}`;
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg(id, { stem: false, size, solo }))}`;
     return null;
   }
 

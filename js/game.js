@@ -1,13 +1,6 @@
 /*
- * BLOOMWISH FLOWER RUN — CLASSIC GAME REMASTER
- *
- * Scenery and obstacle art live in game-art.js (load it before this file).
- *
- * Restores the original Claude-created side-scrolling sunflower runner:
- * the expressive flower character, sunny field, jump-to-dodge gameplay,
- * rocks/logs and an endless sequence of birthday seed milestones. This module replaces only the
- * game engine; the birthday page, card, music, candles and other project files
- * remain unchanged.
+ * BloomWish flower run: a side-scrolling game with the chosen flower as the runner.
+ * Scenery and obstacles are drawn by game-art.js (load it before this file).
  */
 (() => {
   'use strict';
@@ -55,21 +48,21 @@
 
   const biomes = [
     {
-      name: 'SUNRISE MEADOW',
+      name: 'Sunrise meadow',
       skyTop: '#64b9ed', skyBottom: '#e5f7ff', sun: '#fff2b0',
       far: '#b8d995', mid: '#77b75c', groundTop: '#68b34f', groundBottom: '#2f713c',
       flower: '#ffc52e', flowerDark: '#e99a18', glow: '#ffe9a0',
       cloud: 'rgba(255,255,255,.92)', night: false
     },
     {
-      name: 'GOLDEN HOUR',
+      name: 'Golden hour',
       skyTop: '#e99562', skyBottom: '#ffe4a8', sun: '#fff0bd',
       far: '#c7a66d', mid: '#7c9b4d', groundTop: '#729c45', groundBottom: '#355d35',
       flower: '#ffbd32', flowerDark: '#dc831a', glow: '#ffdb83',
       cloud: 'rgba(255,246,220,.84)', night: false
     },
     {
-      name: 'SUNSET FIELD',
+      name: 'Sunset field',
       skyTop: '#465c87', skyBottom: '#d18f91', sun: '#ffe3b0',
       far: '#687b72', mid: '#416d4b', groundTop: '#47764a', groundBottom: '#1f4938',
       flower: '#ffc64b', flowerDark: '#d98b28', glow: '#ffe7a5',
@@ -82,7 +75,7 @@
     width: 0, height: 0, dpr: 1, ground: 0, size: 60,
     elapsed: 0, distance: 0, speed: 340,
     score: 0, scoreProgress: 0, seeds: 0, best: 0, lives: 3,
-    lastMilestone: 0, nextMilestone: FIRST_MILESTONE, milestoneTimer: 0, milestoneHideTimer: 0,
+    lastMilestone: 0, nextMilestone: FIRST_MILESTONE, milestoneTimer: 0,
     combo: 0, comboTimer: 0, shield: 0, magnet: 0, invulnerable: 0,
     spawnObstacle: 1.25, spawnSeed: 0.55, spawnPower: 11,
     biome: 0, envFrom: 0, envT: 1, clock: 0, shake: 0, flash: 0, freeze: 0, dustTimer: 0, frameAvg: 16, factIndex: 0,
@@ -98,47 +91,11 @@
     state.factIndex = Number(localStorage.getItem('sunrun-fact') || 0) || 0;
   } catch (_) { /* private browsing can disable local storage */ }
 
-  // Re-label the existing game shell to match the original game. No other
-  // page content or site styling is changed.
+  // Names the game after the chosen flower.
   function prepareGameCopy() {
-    const recipient = window.BloomWishConfig?.to || 'you';
-    const flowerName = window.BloomWishConfig?.flowerName || 'flower';
-    const occasionLabel = window.BloomWishConfig?.occasionLabel || 'Special Day';
-    const brandSmall = document.querySelector('.game-brand small');
-    if (brandSmall) brandSmall.textContent = `A ${flowerName.toUpperCase()}-INSPIRED ${occasionLabel.toUpperCase()} ADVENTURE`;
-    const title = $('gameTitle');
-    if (title) title.innerHTML = 'Run with the <em>sunshine.</em>';
-    const introText = intro && intro.querySelector('p');
-    if (introText) introText.textContent = `Guide a cheerful little flower through a living field made for ${recipient}. Leap over rocks and rolling logs, slide beneath low branches, collect seeds and celebrate every ${occasionLabel.toLowerCase()} milestone along the way.`;
-    const controls = intro && intro.querySelector('.intro-controls');
-    if (controls) controls.innerHTML = '<span>TAP / SPACE<small>JUMP</small></span><span>↓ / SWIPE DOWN<small>SLIDE</small></span><span>✦<small>COLLECT SEEDS</small></span>';
-    const label = canvas.getAttribute('aria-label');
-    if (label) canvas.setAttribute('aria-label', `BloomWish flower run, a cheerful side-scrolling endless runner. Tap or press Space to jump over rocks and logs, slide beneath low branches, and collect seeds for continuing milestones.`);
-    const footer = document.querySelector('.game-footer span:first-child');
-    if (footer) footer.textContent = 'TAP / SPACE TO JUMP · DOWN TO SLIDE · COLLECT SEEDS · KEEP THE FLOWERS BLOOMING';
-    const adventureCopy = document.querySelector('.adventure-copy > p');
-    if (adventureCopy) adventureCopy.textContent = `Explore a bright, living flower field as a cheerful little ${flowerName}. Jump over rocks and rolling logs, slide beneath low branches, collect glowing seeds and celebrate every new milestone with ${recipient}.`;
-    const featureItems = document.querySelectorAll('.feature-list li');
-    const featureText = [
-      'An expressive flower character, coloured for the chosen favourite bloom',
-      'Side-scrolling run, satisfying jumps and slide challenges',
-      'A living flower field that shifts from sunrise to golden hour',
-      'Glowing seeds, petal shields, seed magnets and three hearts'
-    ];
-    featureItems.forEach((item, index) => {
-      const icon = item.querySelector('span');
-      item.textContent = '';
-      if (icon) { icon.textContent = '✦'; item.appendChild(icon); }
-      item.appendChild(document.createTextNode(` ${featureText[index] || ''}`));
-    });
-    const controlHint = document.querySelector('.control-hint');
-    if (controlHint) controlHint.textContent = 'KEYBOARD: SPACE / ↑ JUMP · ↓ SLIDE · TAP TO JUMP';
-    // The original game is a one-path side-scroller. Keep the mobile controls
-    // simple and expose only the two actions used by this game.
-    if ($('moveLeft')) $('moveLeft').hidden = true;
-    if ($('moveRight')) $('moveRight').hidden = true;
-    if ($('slideButton')) $('slideButton').textContent = 'SLIDE';
-    if ($('jumpButton')) $('jumpButton').textContent = 'JUMP';
+    const flower = window.BloomWishConfig?.flowerName || 'Flower';
+    $('gameBrand').textContent = `${flower} run`;
+    $('runText').textContent = `Be a ${flower.toLowerCase()}. Jump the logs, duck the branches and collect seeds.`;
   }
 
   function resize() {
@@ -166,28 +123,26 @@
     }
   }
 
-  function showToast(message, icon = '✦') {
+  function showToast(message) {
     const toast = $('gameToast');
     if (!toast) return;
-    toast.textContent = `${icon}  ${message}`;
+    toast.textContent = message;
     toast.classList.add('is-visible');
     window.clearTimeout(state.toastTimer);
     state.toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 1450);
   }
 
   function updateHud() {
-    $('seedCount').innerHTML = `${state.seeds.toLocaleString()} <i>COLLECTED</i>`;
-    $('scoreCount').textContent = String(state.score).padStart(5, '0');
+    $('seedCount').textContent = state.seeds.toLocaleString();
+    $('scoreCount').textContent = state.score.toLocaleString();
     const span = Math.max(1, state.nextMilestone - state.lastMilestone);
     const progress = (state.seeds - state.lastMilestone) / span * 100;
     $('seedProgress').style.width = `${clamp(progress, 0, 100)}%`;
-    const progressLabel = document.querySelector('.hud-progress small');
-    if (progressLabel) progressLabel.textContent = `NEXT ${state.nextMilestone.toLocaleString()}`;
-    $('lifeCount').textContent = state.lives ? '♥ '.repeat(state.lives).trim() : '—';
+    $('seedNext').textContent = `Next party at ${state.nextMilestone.toLocaleString()}`;
+    $('lifeCount').textContent = state.lives ? '♥ '.repeat(state.lives).trim() : '0';
     $('lifeCount').setAttribute('aria-label', `${state.lives} hearts remaining`);
-    $('lifeCount').classList.toggle('is-low', state.lives === 1);
-    $('comboCount').textContent = state.combo >= 2 ? `${state.combo}×` : '—';
-    const power = state.shield > 0 ? `PETAL SHIELD ${Math.ceil(state.shield)}s` : state.magnet > 0 ? `SEED MAGNET ${Math.ceil(state.magnet)}s` : '';
+    $('comboCount').textContent = state.combo >= 2 ? `${state.combo}×` : '0';
+    const power = state.shield > 0 ? `Petal shield ${Math.ceil(state.shield)}s` : state.magnet > 0 ? `Seed magnet ${Math.ceil(state.magnet)}s` : '';
     $('powerStatus').textContent = power;
     $('powerStatus').classList.toggle('is-active', Boolean(power));
     $('zoneLabel').textContent = biomes[state.biome].name;
@@ -195,82 +150,27 @@
 
   function clearMilestoneCelebration() {
     window.clearTimeout(state.milestoneTimer);
-    window.clearTimeout(state.milestoneHideTimer);
-    state.milestoneTimer = 0;
-    state.milestoneHideTimer = 0;
-    const overlay = $('seedMilestone');
-    if (overlay) overlay.classList.remove('is-visible', 'is-hiding');
+    $('party')?.classList.remove('is-visible');
   }
 
-  function ensureMilestoneOverlay() {
-    let overlay = $('seedMilestone');
-    if (overlay) return overlay;
-    const viewport = canvas.parentElement;
-    if (!viewport) return null;
-    if (!$('seedMilestoneStyles')) {
-      const style = document.createElement('style');
-      style.id = 'seedMilestoneStyles';
-      style.textContent = `
-        .seed-milestone{position:absolute;z-index:18;inset:0;display:grid;place-items:center;padding:22px;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .28s ease,visibility .28s ease}
-        .seed-milestone.is-visible{opacity:1;visibility:visible}
-        .seed-milestone-card{position:relative;width:min(430px,92%);padding:25px 28px 23px;text-align:center;overflow:hidden;border:1px solid rgba(255,224,151,.88);border-radius:24px;background:linear-gradient(145deg,rgba(255,250,231,.97),rgba(255,233,177,.96));box-shadow:0 24px 80px rgba(20,44,22,.32),inset 0 0 0 5px rgba(255,255,255,.35);color:#553719;transform:translateY(16px) scale(.94);animation:seed-milestone-in .55s cubic-bezier(.2,.85,.2,1) forwards}
-        .seed-milestone-card:before,.seed-milestone-card:after{content:'✦';position:absolute;color:rgba(204,139,34,.42);font-size:30px}.seed-milestone-card:before{top:14px;left:18px}.seed-milestone-card:after{right:18px;bottom:12px}
-        .seed-milestone-flower{font-size:38px;line-height:1;color:#d99a23;text-shadow:0 3px 0 rgba(255,255,255,.8);margin-bottom:9px;animation:seed-flower-turn 5s ease-in-out infinite}
-        .seed-milestone-kicker{font:800 9px/1.4 system-ui,sans-serif;letter-spacing:.22em;color:#a66d20;text-transform:uppercase}
-        .seed-milestone-title{margin:9px 0 8px;font:700 clamp(23px,4vw,34px)/1.08 Georgia,serif;color:#533319}
-        .seed-milestone-message{max-width:330px;margin:0 auto;color:#765632;font:500 13px/1.65 system-ui,sans-serif}
-        .seed-milestone-next{display:inline-flex;align-items:center;gap:8px;margin-top:17px;padding:9px 15px;border:1px solid rgba(179,125,39,.28);border-radius:99px;background:rgba(255,255,255,.52);color:#80551e;font:800 9px/1.2 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
-        .seed-milestone.is-hiding .seed-milestone-card{animation:seed-milestone-out .38s ease forwards}
-        @keyframes seed-milestone-in{to{opacity:1;transform:translateY(0) scale(1)}}
-        @keyframes seed-milestone-out{to{opacity:0;transform:translateY(-12px) scale(.96)}}
-        @keyframes seed-flower-turn{0%,100%{transform:rotate(-7deg) scale(1)}50%{transform:rotate(7deg) scale(1.08)}}
-        @media(max-width:560px){.seed-milestone{padding:14px}.seed-milestone-card{padding:20px 18px 19px;border-radius:19px}.seed-milestone-flower{font-size:31px}.seed-milestone-title{font-size:25px}.seed-milestone-message{font-size:11px}.seed-milestone-next{font-size:8px;margin-top:13px}}
-        @media(prefers-reduced-motion:reduce){.seed-milestone-card,.seed-milestone-flower{animation:none!important;transform:none!important}}
-      `;
-      document.head.appendChild(style);
-    }
-    overlay = document.createElement('div');
-    overlay.id = 'seedMilestone';
-    overlay.className = 'seed-milestone';
-    overlay.setAttribute('role', 'status');
-    overlay.setAttribute('aria-live', 'polite');
-    overlay.setAttribute('aria-atomic', 'true');
-    overlay.innerHTML = '<div class="seed-milestone-card"><div class="seed-milestone-flower" aria-hidden="true">✿</div><div class="seed-milestone-kicker"></div><h2 class="seed-milestone-title"></h2><p class="seed-milestone-message"></p><div class="seed-milestone-next"></div></div>';
-    viewport.appendChild(overlay);
-    return overlay;
-  }
-
+  // Every so many seeds a short party appears over the game. The run goes on underneath.
   function showMilestoneCelebration(milestone) {
-    const overlay = ensureMilestoneOverlay();
-    if (!overlay) {
-      showToast(`${milestone.toLocaleString()} seeds! Keep the sunshine growing.`, '✿');
-      return;
+    let party = $('party');
+    if (!party) {
+      party = document.createElement('div');
+      party.id = 'party';
+      party.className = 'party';
+      party.setAttribute('role', 'status');
+      party.innerHTML = '<span aria-hidden="true"></span><strong></strong><em></em>';
+      canvas.parentElement.appendChild(party);
     }
     const next = milestone === FIRST_MILESTONE ? 100 : milestone + MILESTONE_GAP;
-    const title = milestone === 20 ? 'You made the meadow bloom!' : milestone === 100 ? 'A hundred rays of sunshine!' : `${milestone.toLocaleString()} seeds of sunshine!`;
-    const message = milestone === 20
-      ? 'Your first big milestone is here. The meadow is brighter because of you — and this adventure is only beginning.'
-      : milestone === 100
-        ? 'One hundred little seeds, a whole field full of happiness. Keep going; there are many more beautiful moments ahead.'
-        : `Another beautiful milestone reached! You are filling this little world with sunshine, one seed at a time.`;
-    overlay.querySelector('.seed-milestone-flower').innerHTML = `<span class="flower-icon">${window.BloomFlowers.svg(flowerKey())}</span>`;
-    overlay.querySelector('.seed-milestone-kicker').textContent = `MEADOW MILESTONE · ${milestone.toLocaleString()} SEEDS`;
-    overlay.querySelector('.seed-milestone-title').textContent = title;
-    overlay.querySelector('.seed-milestone-message').textContent = message;
-    overlay.querySelector('.seed-milestone-next').textContent = `✦  NEXT CELEBRATION · ${next.toLocaleString()} SEEDS`;
+    party.querySelector('span').innerHTML = window.BloomFlowers.svg(flowerKey(), { stem: false });
+    party.querySelector('strong').textContent = `${milestone.toLocaleString()} seeds!`;
+    party.querySelector('em').textContent = `Next party at ${next.toLocaleString()}`;
+    party.classList.add('is-visible');
     window.clearTimeout(state.milestoneTimer);
-    window.clearTimeout(state.milestoneHideTimer);
-    overlay.classList.remove('is-hiding');
-    overlay.classList.add('is-visible');
-    // Keep the runner alive underneath the celebration. The message is
-    // deliberately non-blocking and fades away automatically.
-    state.milestoneTimer = window.setTimeout(() => {
-      overlay.classList.add('is-hiding');
-      state.milestoneHideTimer = window.setTimeout(() => {
-        overlay.classList.remove('is-visible', 'is-hiding');
-        state.milestoneHideTimer = 0;
-      }, 390);
-    }, 3200);
+    state.milestoneTimer = window.setTimeout(() => party.classList.remove('is-visible'), 3000);
     state.flash = Math.max(state.flash, .12);
     const colors = ['#ffe17b', '#fff5d8', '#f7b84b', '#8fcf70', '#f5c5d0'];
     for (let i = 0; i < 34; i++) {
@@ -405,8 +305,6 @@
     $('gameHud').hidden = false;
     $('pauseGame').hidden = false;
     mobileControls.hidden = false;
-    if ($('moveLeft')) $('moveLeft').hidden = true;
-    if ($('moveRight')) $('moveRight').hidden = true;
     $('gameToast').classList.remove('is-visible');
     updateHud();
     state.phase = 'playing';
@@ -512,7 +410,7 @@
     const points = (seed.golden ? 300 : 100) * Math.max(1, state.combo);
     state.score += points;
     addParticle(seed.x, seed.y, seed.golden ? '#fff0a0' : '#ffd85b', seed.golden ? 'star' : 'spark', seed.golden ? 18 : 10);
-    showToast(seed.golden ? 'Golden seed! +3' : state.combo >= 3 ? `${state.combo}× sunshine streak!` : '+1 seed', seed.golden ? '✧' : '✦');
+    showToast(seed.golden ? 'Golden seed! +3' : state.combo >= 3 ? `${state.combo}× sunshine streak!` : '+1 seed');
     playSfx('collect');
     checkSeedMilestones();
   }
@@ -521,11 +419,11 @@
     power.got = true;
     if (power.type === 'shield') {
       state.shield = 7;
-      showToast('Petal shield is protecting you', '❋');
+      showToast('Petal shield is protecting you');
       playSfx('shield');
     } else {
       state.magnet = 8;
-      showToast('Seed magnet activated', '✧');
+      showToast('Seed magnet activated');
       playSfx('powerup');
     }
     addParticle(power.x, power.y, '#fff0a0', 'star', 16);
@@ -539,7 +437,7 @@
       state.shield = 0;
       state.score += 75;
       state.invulnerable = .65;
-      showToast('Your petal shield saved you!', '❋');
+      showToast('Your petal shield saved you!');
       playSfx('shield');
       addParticle(state.player.x, state.ground - state.size, '#fff0a0', 'star', 18);
       updateHud();
@@ -554,7 +452,7 @@
     state.player.squashV = 9;
     state.combo = 0;
     state.comboTimer = 0;
-    showToast(state.lives ? 'A little bump — keep going!' : 'The trail can wait for you', '♡');
+    showToast(state.lives ? 'Just a bump. Keep going!' : 'Out of hearts');
     playSfx('bump');
     addParticle(state.player.x, state.ground - state.size, '#ffcc8b', 'spark', 14);
     updateHud();
@@ -581,13 +479,11 @@
     const fact = facts[state.factIndex % facts.length];
     state.factIndex += 1;
     try { localStorage.setItem('sunrun-fact', String(state.factIndex)); } catch (_) {}
-    $('resultFact').textContent = `✿ Did you know? ${fact}`;
-    $('resultKicker').textContent = 'THE MEADOW WILL BE HERE';
-    $('resultTitle').innerHTML = 'Ready for <em>another run?</em>';
+    $('resultFact').textContent = `Did you know? ${fact}`;
     $('resultMessage').textContent = state.lastMilestone > 0
-      ? `You gathered ${state.seeds.toLocaleString()} seeds and celebrated the ${state.lastMilestone.toLocaleString()}-seed milestone. Rest up and come back for the next celebration at ${state.nextMilestone.toLocaleString()}.`
-      : `You gathered ${state.seeds.toLocaleString()} seeds. Your first meadow celebration is waiting at 20 seeds — give the trail another try!`;
-    $('resultSeeds').textContent = `${state.seeds.toLocaleString()} total`;
+      ? `You made it past ${state.lastMilestone.toLocaleString()} seeds. The next party is at ${state.nextMilestone.toLocaleString()}.`
+      : 'The first party is at 20 seeds.';
+    $('resultSeeds').textContent = state.seeds.toLocaleString();
     $('resultScore').textContent = state.score.toLocaleString();
     $('resultBest').textContent = state.best.toLocaleString();
     $('gameHud').hidden = true;
@@ -609,7 +505,7 @@
       state.envT = 0;
       state.biome = nextBiome;
       $('zoneLabel').textContent = biomes[state.biome].name;
-      showToast(state.biome === 0 ? 'A fresh sunrise over the meadow!' : state.biome === 1 ? 'The golden grove awaits!' : 'Welcome to Twilight Bloom', '✦');
+      showToast(state.biome === 0 ? 'A fresh sunrise over the meadow!' : state.biome === 1 ? 'The golden grove awaits!' : 'Welcome to Twilight Bloom');
     }
 
     const p = state.player;
@@ -715,7 +611,7 @@
         obstacle.near = true;
         if (!obstacle.hit && !p.onGround && p.height > state.size * .5) {
           state.score += 35;
-          showToast('Beautiful jump! +35', '✦');
+          showToast('Beautiful jump! +35');
         }
       }
     }
@@ -1007,6 +903,33 @@
     }
   }
 
+  // One frame of the game, painted into the picture on the page.
+  function poster() {
+    const target = $('runPicture');
+    const w = target?.clientWidth, h = target?.clientHeight;
+    if (!w || !h || state.phase !== 'closed') return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const kept = { ...state };
+    canvas.width = target.width = Math.round(w * dpr);
+    canvas.height = target.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const size = clamp(Math.min(h * .15, w * .2), 60, 118);
+    Object.assign(state, { width: w, height: h, dpr, ground: h * .785, size, phase: 'playing', elapsed: 1, distance: 900, obstacles: [], powerups: [], particles: [], clouds: [.08, .3, .52, .74, .95].map((x, i) => ({ x: x * w, y: h * (.1 + (i % 3) * .09), w: 90 + (i * 37) % 60, alpha: .9 })) });
+    state.player = { ...kept.player, x: w * (w < 700 ? .26 : .6), height: size * .95, vy: 260, onGround: false, slide: 0, run: 1, blink: 2, happy: 1, squash: -.3, tilt: -.06, hit: 0 };
+    state.collectibles = Array.from({ length: 5 }, (_, i) => ({ x: state.player.x + size * (1.5 + i * .72), y: state.ground - size * (2.1 + Math.sin((i + .6) / 4.6 * Math.PI) * .75), r: size * .16, golden: i === 2, spin: i, bob: 0 }));
+    state.obstacles = [{ type: 'log', x: state.player.x + size * .1, w: size * 1.5, h: size * .55, wobble: 0 }];
+    art.build(w, h, state.ground, size, dpr);
+    const env = art.mixEnv(0, 0, 1);
+    art.background(ctx, env, state.distance, 0, state.clouds);
+    for (const obstacle of state.obstacles) art.obstacle(ctx, obstacle);
+    art.grade(ctx, env);
+    state.collectibles.forEach(drawSeed);
+    drawHero();
+    art.foreground(ctx, env, state.distance, 0);
+    target.getContext('2d').drawImage(canvas, 0, 0);
+    Object.assign(state, kept);
+  }
+
   function loop(now) {
     if (state.phase !== 'playing') return;
     const frame = now - state.last;
@@ -1069,7 +992,12 @@
   $('exitGame').addEventListener('click', closeGame);
   $('backToBirthday').addEventListener('click', closeGame);
   window.addEventListener('birthday:open-game', openGame);
-  window.addEventListener('resize', () => { resize(); render(); }, { passive: true });
+  let resizing = 0;
+  window.addEventListener('resize', () => {
+    if (state.phase !== 'closed') { resize(); render(); return; }
+    window.clearTimeout(resizing);
+    resizing = window.setTimeout(poster, 200);
+  }, { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && state.phase === 'playing') pauseGame();
   });
@@ -1093,8 +1021,12 @@
     try { state.best = Number(localStorage.getItem(bestStorageKey()) || 0); } catch (_) { state.best = 0; }
     prepareGameCopy();
     updateHud();
+    poster();
   });
-  window.BloomFlowers.onReady(() => { if (state.phase !== 'playing') render(); });
+  window.BloomFlowers.onReady((id, size) => {
+    if (size !== 256 || id !== flowerKey()) return;
+    if (state.phase === 'closed') poster(); else if (state.phase !== 'playing') render();
+  });
   window.addEventListener('bloomwish:personalized', () => window.BloomFlowers.raster(flowerKey()));
   window.BloomFlowers.raster(flowerKey());
   prepareGameCopy();
