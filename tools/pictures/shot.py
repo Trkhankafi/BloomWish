@@ -1,0 +1,20 @@
+"""python shot.py flower out.png [--b 1] [--seed 0] [--size 480x960] [--wide 5.2] [--cy 3.4] [--spp 48]"""
+import argparse, importlib, time, sys
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+from kit import *
+a = argparse.ArgumentParser()
+a.add_argument('flower'); a.add_argument('out')
+a.add_argument('--b', type=float, default=1); a.add_argument('--seed', type=int, default=0)
+a.add_argument('--size', default='480x960'); a.add_argument('--wide', type=float, default=5.2)
+a.add_argument('--cx', type=float, default=0); a.add_argument('--cy', type=float, default=3.4); a.add_argument('--spp', type=int, default=48)
+a.add_argument('--view', default='AgX'); a.add_argument('--look', default='None'); a.add_argument('--exp', type=float, default=0)
+a.add_argument('--opt', default='{}')
+o = a.parse_args()
+t = time.time()
+reset()
+info = importlib.import_module(o.flower).build(o.b, o.seed, **eval(o.opt))
+w, h = map(int, o.size.split('x'))
+studio(w, h, o.wide, (o.cx, 0, o.cy), o.spp, view=o.view, look=o.look, exposure=o.exp)
+t1 = time.time()
+shoot(o.out)
+print('BUILD %.1fs RENDER %.1fs' % (t1 - t, time.time() - t1), {k: (v.tolist() if hasattr(v, 'tolist') else v) for k, v in info.items()})
